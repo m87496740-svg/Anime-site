@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Anime Portal - Tamil Dubbed Anime Hub</title>
+
+  <!-- Browser Tab Favicon Logo -->
+  <link rel="icon" type="image/jpeg" href="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg">
+  <link rel="apple-touch-icon" href="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg">
+
+  <!-- Search Engine & Theme Tags -->
+  <meta name="description" content="Stream official Tamil dubbed anime online in high quality. Watch trending anime episodes directly on Anime Portal.">
+  <meta name="keywords" content="Tamil anime, Anime Portal, Tamil dubbed anime, watch anime in tamil">
+  <meta name="theme-color" content="#0e1118">
+
+  <!-- Social Media & WhatsApp Link Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Anime Portal - Tamil Dubbed Anime Hub">
+  <meta property="og:description" content="Stream high quality Tamil dubbed anime episodes anytime.">
+  <meta property="og:image" content="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg">
+  <meta property="og:url" content="https://anime-portal-tamil-3486b.web.app/">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="brand">ANIME PORTAL</div>
+    <div class="owner-logo-btn" onclick="openAuthModal()" title="Owner Access">
+      <img src="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg" alt="Anime Portal Logo" class="brand-logo-img">
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <!-- Dedicated Player View (Hidden by default, shown when anime is clicked) -->
+    <section class="player-container" id="playerBox">
+      <!-- Back to Catalog Button -->
+      <button class="btn-back-catalog" onclick="closePlayerView()">
+        <span>←</span> Back to All Anime
+      </button>
+
+      <div class="video-viewport" id="viewport">
+        <div class="media-host" id="mediaHost"></div>
+        
+        <div class="video-overlay-bar">
+          <button class="v-btn" id="prevEpBtn" onclick="changeEpisode(-1)" title="Previous Episode">⏮</button>
+          <button class="v-btn" onclick="toggleFullScreen()" title="Fullscreen">⛶</button>
+          <button class="v-btn" id="nextEpBtn" onclick="changeEpisode(1)" title="Next Episode">⏭</button>
+        </div>
+      </div>
+
+      <div class="player-meta">
+        <h2 class="current-title" id="currentAnimeTitle">Anime Title</h2>
+        <div class="current-episode" id="currentEpTitle">Episode 1 • Now Streaming</div>
+
+        <!-- Vertical Line-by-Line Episode List -->
+        <div class="episodes-section-head">
+          <span>ALL EPISODES</span>
+          <span id="totalEpCount" style="color: var(--text-muted); font-size: 0.78rem;"></span>
+        </div>
+        <div class="ep-vertical-list" id="epVerticalList"></div>
+      </div>
+    </section>
+
+    <!-- Main Browse View (Catalog, Continue Watching, Search) -->
+    <div id="mainBrowseView">
+      
+      <!-- Continue Watching Section -->
+      <div id="continueWatchingBox" style="display: none; margin-bottom: 24px;">
+        <div class="catalog-heading" style="color: #00f2fe; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <span>CONTINUE WATCHING</span>
+          <button onclick="clearWatchHistory()" style="background: none; border: none; color: var(--text-muted, #7e8b9b); font-size: 0.75rem; cursor: pointer;">Clear</button>
+        </div>
+        <div id="continueCard" class="continue-card"></div>
+      </div>
+
+      <!-- Super Search Bar -->
+      <div class="search-box">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search Tamil anime or genre..." oninput="handleSearch()">
+      </div>
+
+      <!-- Anime Grid Catalog -->
+      <div class="catalog-heading">TAMIL DUBBED COLLECTION</div>
+      <div class="anime-grid" id="animeGrid"></div>
+      
+    </div>
+
+  </main>
+
+  <!-- Owner Password Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal-box">
+      <h2>Owner Access</h2>
+      <div class="form-group">
+        <label>Enter Master Password</label>
+        <input type="password" id="authPassword" placeholder="Owner key..." onkeydown="if(event.key === 'Enter') verifyOwner()">
+      </div>
+      <div class="error-msg" id="authError">Access Denied: Wrong Password</div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeAllModals()">Cancel</button>
+        <button class="btn-submit" onclick="verifyOwner()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Dashboard Modal -->
+  <div class="modal-overlay" id="masterModal">
+    <div class="modal-box master-box">
+      <h2>Owner Studio</h2>
+      
+      <form class="upload-section" onsubmit="event.preventDefault(); submitNewContent();">
+        <div class="form-group">
+          <label>Select Anime</label>
+          <select id="animeSelectDropdown" onchange="handleAnimeDropdownChange()">
+            <option value="NEW">+ Add New Anime</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="titleInputGroup">
+          <label>Anime Title</label>
+          <input type="text" id="upTitle" placeholder="Anime Name">
+        </div>
+
+        <div class="form-group" id="posterInputGroup">
+          <label>Poster Image URL</label>
+          <input type="text" id="upPoster" placeholder="https://image-link.jpg">
+        </div>
+
+        <div class="form-group" id="genreInputGroup">
+          <label>Genre</label>
+          <input type="text" id="upGenre" placeholder="Action, Adventure">
+        </div>
+
+        <div class="form-group">
+          <label>Episode Number</label>
+          <input type="number" id="upEpNum" value="1" min="1">
+        </div>
+
+        <div class="form-group">
+          <label>Stream / Direct Video URL</label>
+          <input type="text" id="upStreamUrl" placeholder="Direct Stream link" required>
+        </div>
+        
+        <button type="submit" class="btn-submit" style="width: 100%; margin-top: 10px;">Publish Episode</button>
+      </form>
+
+      <hr style="border: 0; border-top: 1px solid var(--surface-border, #1f2533); margin: 18px 0;">
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="font-size: 0.9rem; color: var(--accent, #00f2fe); margin: 0;">Manage Anime & Episodes</h3>
+        <span style="font-size: 0.75rem; color: #7e8b9b;">Click ✕ to delete single EP</span>
+      </div>
+      <div id="manageList" class="manage-list"></div>
+
+      <div class="modal-btns" style="margin-top: 16px;">
+        <button type="button" class="btn-cancel" style="width: 100%;" onclick="closeAllModals()">Close Studio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Notification Box -->
+  <div id="toastNotification" class="toast-box"></div>
+
+  <!-- Firebase Compatibility SDK Scripts -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+  <!-- App Custom Logic -->
+  <script src="script.js"></script>
+</body>
+</html>
