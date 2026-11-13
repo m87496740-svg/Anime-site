@@ -27,6 +27,19 @@ let animeDatabase = [];
 let resumeTimestamp = 0;
 let failedAttempts = 0;
 let editingAnimeId = null;
+let searchDebounceTimer = null;
+let nextEpPrewarmed = false;
+
+// Helper: Pre-warm stream URL connection for faster video start
+function prewarmStreamUrl(url) {
+  if (!url) return;
+  const cleanUrl = url.trim().replace('/watch/', '/');
+  fetch(cleanUrl, {
+    method: 'GET',
+    headers: { 'Range': 'bytes=0-1024' },
+    mode: 'no-cors'
+  }).catch(() => {});
+}
 
 // Realtime Firestore Fetch
 function initRealtimeSync() {
@@ -69,13 +82,15 @@ function renderAnimeGrid(list) {
     return;
   }
 
+  const fragment = document.createDocumentFragment();
+
   list.forEach((item) => {
     const card = document.createElement('div');
     card.className = 'anime-card';
     card.innerHTML = `
       <div class="poster-wrap">
         <span class="badge-tamil">TAMIL</span>
-        <img src="${item.poster || 'https://via.placeholder.com/300x450/12151e/00f2fe?text=Poster'}" alt="${item.title}" loading="lazy">
+        <img src="${item.poster || 'https://via.placeholder.com/300x450/12151e/00f2fe?text=Poster'}" alt="${item.title}" loading="lazy" decoding="async">
       </div>
       <div class="card-meta">
         <h3>${item.title}</h3>
@@ -83,8 +98,10 @@ function renderAnimeGrid(list) {
       </div>
     `;
     card.onclick = () => activatePlayer(item.id);
-    grid.appendChild(card);
+    fragment.appendChild(card);
   });
+
+  grid.appendChild(fragment);
 }
 
 // Activate Player View & Default to Season 1
@@ -192,7 +209,8 @@ function updatePlayerUIForSeason(episodes) {
   if (prevBtn) prevBtn.disabled = (currentEpIndex === 0);
   if (nextBtn) nextBtn.disabled = (currentEpIndex === episodes.length - 1);
 
-  mountStream(episodes[currentEpIndex]);
+  nextEpPrewarmed = false;
+  mountStream(episodes[currentEpIndex], episodes[currentEpIndex + 1]);
 }
 
 // Close Dedicated Player
@@ -222,8 +240,8 @@ function changeEpisode(direction) {
   }
 }
 
-// Mount Video Stream
-function mountStream(ep) {
+// Mount Video Stream with Fast Start & Next Episode Pre-Warm
+function mountStream(ep, nextEp = null) {
   if (!ep) return;
   const currentEpTitle = document.getElementById('currentEpTitle');
   if (currentEpTitle) {
@@ -250,6 +268,7 @@ function mountStream(ep) {
   video.id = 'directVideo';
   video.controls = true;
   video.autoplay = true;
+  video.preload = 'auto';
   video.playsInline = true;
   video.setAttribute('webkit-playsinline', 'true');
   video.setAttribute('x5-video-player-type', 'h5');
@@ -268,6 +287,14 @@ function mountStream(ep) {
   video.ontimeupdate = () => {
     if (video.currentTime > 5 && (video.duration - video.currentTime > 5)) {
       saveProgress(currentAnimeId, currentEpIndex, video.currentTime, video.duration);
+    }
+
+    // Pre-warm next episode stream link when current episode reaches 80%
+    if (!nextEpPrewarmed && nextEp && nextEp.stream_url && video.duration > 0) {
+      if ((video.currentTime / video.duration) >= 0.8) {
+        nextEpPrewarmed = true;
+        prewarmStreamUrl(nextEp.stream_url);
+      }
     }
   };
 
@@ -338,13 +365,16 @@ function enableCinemaMode(box) {
   }
 }
 
-// Search
+// Debounced Search for Smooth Typing
 function handleSearch() {
-  const query = document.getElementById('searchInput').value.toLowerCase();
-  const filtered = animeDatabase.filter(a => 
-    a.title.toLowerCase().includes(query) || (a.genre && a.genre.toLowerCase().includes(query))
-  );
-  renderAnimeGrid(filtered);
+  clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const filtered = animeDatabase.filter(a => 
+      a.title.toLowerCase().includes(query) || (a.genre && a.genre.toLowerCase().includes(query))
+    );
+    renderAnimeGrid(filtered);
+  }, 150);
 }
 
 // Continue Watching Feature
@@ -385,7 +415,7 @@ function checkContinueWatching() {
   box.style.display = 'block';
 
   card.innerHTML = `
-    <img src="${data.poster || 'https://via.placeholder.com/300x450/12151e/00f2fe?text=Poster'}" class="continue-thumb" alt="${data.title}">
+    <img src="${data.poster || 'https://via.placeholder.com/300x450/12151e/00f2fe?text=Poster'}" class="continue-thumb" alt="${data.title}" decoding="async">
     <div class="continue-info">
       <h4>${data.title}</h4>
       <span>Season ${data.season || 1} EP ${data.epNum} • ${data.percent}% Completed</span>
