@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Anime Portal - Tamil Dubbed Anime Hub</title>
 
+  <!-- Speed Optimization: Preconnect to Stream Bot, Image Host & Firebase -->
+  <link rel="preconnect" href="https://tg-filestreambot-production-2333.up.railway.app">
+  <link rel="dns-prefetch" href="https://tg-filestreambot-production-2333.up.railway.app">
+  <link rel="preconnect" href="https://i.ibb.co" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+
   <!-- Browser Tab Favicon Logo -->
   <link rel="icon" type="image/jpeg" href="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg">
   <link rel="apple-touch-icon" href="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg">
@@ -29,7 +35,7 @@
   <header class="navbar">
     <div class="brand">ANIME PORTAL</div>
     <div class="owner-logo-btn" onclick="openAuthModal()" title="Owner Access">
-      <img src="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg" alt="Anime Portal Logo" class="brand-logo-img">
+      <img src="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg" alt="Anime Portal Logo" class="brand-logo-img" decoding="async">
     </div>
   </header>
 
@@ -177,5 +183,21 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
   <script src="script.js"></script>
+
+  <!-- Railway Stream Bot Smart Wake-Up & Active Session Keep-Alive -->
+  <script>
+    (function() {
+      const STREAM_BOT_URL = "https://tg-filestreambot-production-2333.up.railway.app";
+      const wakeBot = () => fetch(STREAM_BOT_URL, { mode: "no-cors", cache: "no-store" }).catch(() => {});
+
+      // 1. Site open aana udane background-la bot-ai wake up pannum
+      wakeBot();
+
+      // 2. Site tab active-aa irukkira varaikkum every 4 mins awake-aa vachirukkum (saves Railway credit when closed)
+      setInterval(() => {
+        if (!document.hidden) wakeBot();
+      }, 240000);
+    })();
+  </script>
 </body>
 </html>
