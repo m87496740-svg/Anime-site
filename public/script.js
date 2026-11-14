@@ -15,11 +15,15 @@ if (!firebase.apps.length) {
 const db = firebase.firestore();
 const auth = firebase.auth();
 
+// Enable Firestore Offline Persistence for Instant Repeat Loads
+db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
 // Owner Credentials
 const OWNER_PASSWORD = "Kettavan77";
 const OWNER_EMAIL = "m87496740@gmail.com";
 const OWNER_UID = "Cnkz4KjTcPf9TPy4acVeAV2o0kg2";
 
+const CACHE_KEY = "portal_anime_cache_v1";
 let currentAnimeId = null;
 let currentEpIndex = 0;
 let currentSeason = 1;
@@ -29,25 +33,47 @@ let failedAttempts = 0;
 let editingAnimeId = null;
 let searchDebounceTimer = null;
 let nextEpPrewarmed = false;
+const prewarmedUrls = new Set();
 
-// Helper: Pre-warm stream URL connection for faster video start
+// Helper: Pre-warm stream URL connection once
 function prewarmStreamUrl(url) {
   if (!url) return;
   const cleanUrl = url.trim().replace('/watch/', '/');
+  if (prewarmedUrls.has(cleanUrl)) return;
+  prewarmedUrls.add(cleanUrl);
+
   fetch(cleanUrl, {
     method: 'GET',
-    headers: { 'Range': 'bytes=0-1024' },
+    headers: { 'Range': 'bytes=0-2048' },
     mode: 'no-cors'
   }).catch(() => {});
 }
 
-// Realtime Firestore Fetch
+// 1. Instant Boot from LocalStorage Cache (0ms UI Load!)
+function loadInstantCache() {
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      animeDatabase = JSON.parse(cached);
+      renderAnimeGrid(animeDatabase);
+      populateAnimeDropdown();
+      renderManageList();
+    }
+  } catch (e) {}
+}
+
+// 2. Realtime Firestore Sync + Cache Update
 function initRealtimeSync() {
   db.collection("animes").onSnapshot((snapshot) => {
-    animeDatabase = [];
+    const freshList = [];
     snapshot.forEach((doc) => {
-      animeDatabase.push({ id: doc.id, ...doc.data() });
+      freshList.push({ id: doc.id, ...doc.data() });
     });
+
+    animeDatabase = freshList;
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(freshList));
+    } catch (e) {}
 
     renderAnimeGrid(animeDatabase);
     populateAnimeDropdown();
@@ -71,7 +97,7 @@ function showToast(message, isDanger = false) {
   }, 2500);
 }
 
-// Render Public Anime Cards Grid
+// Render Public Anime Cards Grid (with Touch/Hover Stream Pre-Warm)
 function renderAnimeGrid(list) {
   const grid = document.getElementById('animeGrid');
   if (!grid) return;
@@ -84,19 +110,32 @@ function renderAnimeGrid(list) {
 
   const fragment = document.createDocumentFragment();
 
-  list.forEach((item) => {
+  list.forEach((item, index) => {
     const card = document.createElement('div');
     card.className = 'anime-card';
+    // Top 4 visible posters load immediately (eager); rest lazy-load
+    const loadPriority = index < 4 ? 'eager' : 'lazy';
+
     card.innerHTML = `
       <div class="poster-wrap">
         <span class="badge-tamil">TAMIL</span>
-        <img src="${item.poster || 'https://via.placeholder.com/300x450/12151e/00f2fe?text=Poster'}" alt="${item.title}" loading="lazy" decoding="async">
+        <img src="${item.poster || 'https://via.placeholder.com/300x450/12151e/00f2fe?text=Poster'}" alt="${item.title}" loading="${loadPriority}" decoding="async">
       </div>
       <div class="card-meta">
         <h3>${item.title}</h3>
         <span class="genre-tag">${item.genre || 'Anime'}</span>
       </div>
     `;
+
+    // Pre-warm Episode 1 stream the moment user touches or hovers over card
+    const warmFirstEp = () => {
+      if (item.episodes && item.episodes.length > 0) {
+        prewarmStreamUrl(item.episodes[0].stream_url);
+      }
+    };
+    card.addEventListener('touchstart', warmFirstEp, { passive: true, once: true });
+    card.addEventListener('mouseenter', warmFirstEp, { passive: true, once: true });
+
     card.onclick = () => activatePlayer(item.id);
     fragment.appendChild(card);
   });
@@ -128,11 +167,9 @@ function renderSeasonView(item, season, targetIdx = 0) {
   currentSeason = season;
   const allEps = item.episodes || [];
 
-  // Get distinct seasons available in anime
   const availableSeasons = [...new Set(allEps.map(e => e.season || 1))].sort((a, b) => a - b);
   if (availableSeasons.length === 0) availableSeasons.push(1);
 
-  // Filter episodes for active season
   const seasonEps = allEps.filter(e => (e.season || 1) === currentSeason);
 
   const epCountEl = document.getElementById('totalEpCount');
@@ -144,7 +181,6 @@ function renderSeasonView(item, season, targetIdx = 0) {
   if (!listContainer) return;
   listContainer.innerHTML = '';
 
-  // PREVIOUS SEASON BUTTON (shown if on Season 2, 3...)
   const prevSeasonNum = availableSeasons.filter(s => s < currentSeason).pop();
   if (prevSeasonNum) {
     const prevBtn = document.createElement('button');
@@ -154,7 +190,6 @@ function renderSeasonView(item, season, targetIdx = 0) {
     listContainer.appendChild(prevBtn);
   }
 
-  // CURRENT SEASON EPISODES
   if (seasonEps.length === 0) {
     listContainer.innerHTML += '<p style="font-size:0.8rem; color:var(--text-muted); padding:10px;">No episodes uploaded for this season.</p>';
   } else {
@@ -182,7 +217,6 @@ function renderSeasonView(item, season, targetIdx = 0) {
     });
   }
 
-  // NEXT SEASON TRANSITION BUTTON (below last episode of current season)
   const nextSeasonNum = availableSeasons.find(s => s > currentSeason);
   if (nextSeasonNum) {
     const nextBtn = document.createElement('button');
@@ -195,7 +229,6 @@ function renderSeasonView(item, season, targetIdx = 0) {
     listContainer.appendChild(nextBtn);
   }
 
-  // Mount active episode
   if (seasonEps.length > 0) {
     currentEpIndex = (targetIdx !== null && targetIdx < seasonEps.length) ? targetIdx : 0;
     updatePlayerUIForSeason(seasonEps);
@@ -240,12 +273,12 @@ function changeEpisode(direction) {
   }
 }
 
-// Mount Video Stream with Fast Start & Next Episode Pre-Warm
+// Mount Video Stream with Instant Loading Indicator & Fast Start
 function mountStream(ep, nextEp = null) {
   if (!ep) return;
   const currentEpTitle = document.getElementById('currentEpTitle');
   if (currentEpTitle) {
-    currentEpTitle.innerText = `${ep.title || 'Episode ' + ep.ep} • Now Streaming`;
+    currentEpTitle.innerText = `${ep.title || 'Episode ' + ep.ep} • Loading Stream...`;
   }
 
   const mediaHost = document.getElementById('mediaHost');
@@ -284,14 +317,19 @@ function mountStream(ep, nextEp = null) {
     }
   };
 
+  video.onplaying = () => {
+    if (currentEpTitle) {
+      currentEpTitle.innerText = `${ep.title || 'Episode ' + ep.ep} • Now Streaming`;
+    }
+  };
+
   video.ontimeupdate = () => {
     if (video.currentTime > 5 && (video.duration - video.currentTime > 5)) {
       saveProgress(currentAnimeId, currentEpIndex, video.currentTime, video.duration);
     }
 
-    // Pre-warm next episode stream link when current episode reaches 80%
     if (!nextEpPrewarmed && nextEp && nextEp.stream_url && video.duration > 0) {
-      if ((video.currentTime / video.duration) >= 0.8) {
+      if ((video.currentTime / video.duration) >= 0.75) {
         nextEpPrewarmed = true;
         prewarmStreamUrl(nextEp.stream_url);
       }
@@ -365,7 +403,7 @@ function enableCinemaMode(box) {
   }
 }
 
-// Debounced Search for Smooth Typing
+// Debounced Search
 function handleSearch() {
   clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(() => {
@@ -492,7 +530,6 @@ async function closeAllModals() {
   }
 }
 
-// Populate Owner Studio Anime Selector
 function populateAnimeDropdown() {
   const dropdown = document.getElementById('animeSelectDropdown');
   if (!dropdown) return;
@@ -546,7 +583,6 @@ function handleAnimeDropdownChange() {
   }
 }
 
-// Owner Edit Mode Trigger
 function startEditAnime(animeId) {
   const item = animeDatabase.find(a => a.id === animeId);
   if (!item) return;
@@ -594,9 +630,7 @@ function resetFormState() {
   handleAnimeDropdownChange();
 }
 
-// Content Upload & Edit Submit
 async function submitNewContent() {
-  // 1. If currently in Edit Mode
   if (editingAnimeId) {
     const updatedTitle = document.getElementById('upTitle').value.trim();
     const updatedPoster = document.getElementById('upPoster').value.trim();
@@ -622,7 +656,6 @@ async function submitNewContent() {
     return;
   }
 
-  // 2. Normal Upload Mode
   const dropdown = document.getElementById('animeSelectDropdown');
   const selectedAnimeId = dropdown.value;
   const seasonNum = parseInt(document.getElementById('upSeasonNum').value) || 1;
@@ -695,7 +728,6 @@ async function submitNewContent() {
   }
 }
 
-// Manage List with Edit & Single Episode Delete
 function renderManageList() {
   const listContainer = document.getElementById('manageList');
   if (!listContainer) return;
@@ -764,7 +796,6 @@ function renderManageList() {
   });
 }
 
-// Single Episode Deletion with Season Accuracy
 async function removeSingleEpisode(animeId, seasonNumber, epNumber) {
   if (!confirm(`Are you sure you want to delete Season ${seasonNumber} Episode ${epNumber}?`)) return;
 
@@ -783,7 +814,6 @@ async function removeSingleEpisode(animeId, seasonNumber, epNumber) {
   }
 }
 
-// Full Series Deletion
 async function removeAnime(animeId) {
   if (!confirm("Are you sure you want to delete this ENTIRE anime series?")) return;
 
@@ -798,6 +828,7 @@ async function removeAnime(animeId) {
   }
 }
 
-// Initial Boot
+// Initial Boot: Instant Cache First, Then Realtime Cloud Sync
+loadInstantCache();
 initRealtimeSync();
 checkContinueWatching();
