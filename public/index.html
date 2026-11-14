@@ -177,26 +177,19 @@
   <!-- Toast Notification -->
   <div id="toastNotification" class="toast-box"></div>
 
-  <!-- Firebase Compatibility SDK Scripts -->
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-
-  <script src="script.js"></script>
+  <!-- Deferred Firebase SDKs (Non-blocking instant UI render) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script defer src="script.js"></script>
 
   <!-- Railway Stream Bot Smart Wake-Up & Active Session Keep-Alive -->
   <script>
     (function() {
       const STREAM_BOT_URL = "https://tg-filestreambot-production-2333.up.railway.app";
       const wakeBot = () => fetch(STREAM_BOT_URL, { mode: "no-cors", cache: "no-store" }).catch(() => {});
-
-      // 1. Site open aana udane background-la bot-ai wake up pannum
       wakeBot();
-
-      // 2. Site tab active-aa irukkira varaikkum every 4 mins awake-aa vachirukkum (saves Railway credit when closed)
-      setInterval(() => {
-        if (!document.hidden) wakeBot();
-      }, 240000);
+      setInterval(() => { if (!document.hidden) wakeBot(); }, 240000);
     })();
   </script>
 </body>
