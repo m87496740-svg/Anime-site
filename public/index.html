@@ -5,11 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Anime Portal - Tamil Dubbed Anime Hub</title>
 
-  <!-- Speed Optimization: Preconnect to Stream Bot, Image Host & Firebase -->
+  <!-- Speed Optimization: Preconnect to Stream Bot, Image Host, Fonts & Firebase -->
   <link rel="preconnect" href="https://tg-filestreambot-production-2333.up.railway.app">
   <link rel="dns-prefetch" href="https://tg-filestreambot-production-2333.up.railway.app">
   <link rel="preconnect" href="https://i.ibb.co" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Option 4 Sci-Fi & Mecha Font: Chakra Petch -->
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@1,700&display=swap" rel="stylesheet">
 
   <!-- Browser Tab Favicon Logo -->
   <link rel="icon" type="image/jpeg" href="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg">
@@ -29,13 +34,14 @@
 
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body oncontextmenu="return false;">
 
   <!-- Top Navbar -->
   <header class="navbar">
-    <div class="brand">ANIME PORTAL</div>
-    <div class="owner-logo-btn" onclick="openAuthModal()" title="Owner Access">
-      <img src="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg" alt="Anime Portal Logo" class="brand-logo-img" decoding="async">
+    <div class="brand" onclick="if(document.getElementById('playerBox').style.display==='block' || document.getElementById('masterStudioPage').style.display==='block') handleUiBack()">ANIME PORTAL</div>
+    <!-- Secret 5-Tap Logo Trigger (Invisible to Regular Users) -->
+    <div class="owner-logo-btn" id="secretLogoTrigger" onclick="handleSecretLogoTap()">
+      <img src="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg" alt="Anime Portal Logo" class="brand-logo-img" decoding="async" draggable="false">
     </div>
   </header>
 
@@ -43,7 +49,7 @@
     
     <!-- Dedicated Player View -->
     <section class="player-container" id="playerBox">
-      <button class="btn-back-catalog" onclick="closePlayerView()">
+      <button class="btn-back-catalog" onclick="handleUiBack()">
         <span>←</span> Back to All Anime
       </button>
 
@@ -65,111 +71,109 @@
           <span>EPISODES</span>
           <span id="totalEpCount" style="color: var(--text-muted, #7e8b9b); font-size: 0.78rem;"></span>
         </div>
-        <!-- Dynamic Vertical Episode & Season Transition Buttons List -->
         <div class="ep-vertical-list" id="epVerticalList"></div>
       </div>
     </section>
 
     <!-- Main Browse View -->
     <div id="mainBrowseView">
-      
-      <!-- Continue Watching Section -->
-      <div id="continueWatchingBox" style="display: none; margin-bottom: 24px;">
-        <div class="catalog-heading" style="color: #00f2fe; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-          <span>CONTINUE WATCHING</span>
-          <button onclick="clearWatchHistory()" style="background: none; border: none; color: var(--text-muted, #7e8b9b); font-size: 0.75rem; cursor: pointer;">Clear</button>
-        </div>
-        <div id="continueCard" class="continue-card"></div>
-      </div>
-
-      <!-- Search Bar -->
       <div class="search-box">
         <input type="text" id="searchInput" class="search-input" placeholder="Search Tamil anime or genre..." oninput="handleSearch()">
       </div>
 
-      <!-- Anime Grid Catalog -->
       <div class="catalog-heading">TAMIL DUBBED COLLECTION</div>
       <div class="anime-grid" id="animeGrid"></div>
-      
     </div>
+
+    <!-- Full-Page Owner Studio View (Website Theme Matched) -->
+    <section class="studio-full-page" id="masterStudioPage">
+      <div class="studio-top-bar">
+        <button type="button" class="btn-back-catalog" style="margin-bottom: 0;" onclick="handleUiBack()">
+          <span>←</span> Exit Studio
+        </button>
+        <span class="studio-badge">OWNER STUDIO</span>
+      </div>
+
+      <!-- Quick Anime Search Inside Owner Studio -->
+      <div class="studio-card">
+        <label class="studio-label">🔍 Quick Search Anime to Edit / Add Episode</label>
+        <input type="text" id="ownerAnimeSearch" class="search-input" placeholder="Type anime name to filter..." oninput="filterOwnerAnimeList()">
+        <div id="ownerSearchResults" class="owner-search-results"></div>
+      </div>
+
+      <!-- Add / Update Form -->
+      <div class="studio-card">
+        <form class="upload-section" onsubmit="event.preventDefault(); submitNewContent();">
+          <div class="form-group">
+            <label>Selected Mode / Anime</label>
+            <select id="animeSelectDropdown" onchange="handleAnimeDropdownChange()">
+              <option value="NEW">+ Add New Anime</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="titleInputGroup">
+            <label>Anime Title</label>
+            <input type="text" id="upTitle" placeholder="Anime Name (e.g. Naruto)">
+          </div>
+
+          <div class="form-group" id="posterInputGroup">
+            <label>Poster Image URL</label>
+            <input type="text" id="upPoster" placeholder="https://image-link.jpg">
+          </div>
+
+          <div class="form-group" id="genreInputGroup">
+            <label>Genre</label>
+            <input type="text" id="upGenre" placeholder="Action, Adventure">
+          </div>
+
+          <div class="studio-row-2">
+            <div class="form-group" id="seasonInputGroup">
+              <label>Season Number</label>
+              <input type="number" id="upSeasonNum" value="1" min="1" oninput="handleAnimeDropdownChange()">
+            </div>
+
+            <div class="form-group" id="epNumInputGroup">
+              <label>Episode Number</label>
+              <input type="number" id="upEpNum" value="1" min="1">
+            </div>
+          </div>
+
+          <div class="form-group" id="streamUrlInputGroup">
+            <label>Stream / Direct Video URL</label>
+            <input type="text" id="upStreamUrl" placeholder="Direct Stream link">
+          </div>
+          
+          <div style="display: flex; gap: 10px; margin-top: 12px;">
+            <button type="submit" id="submitContentBtn" class="btn-submit" style="flex: 2;">Publish Episode</button>
+            <button type="button" id="cancelEditBtn" class="btn-cancel" onclick="resetFormState()" style="display: none; flex: 1;">Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Selected Anime Manage Box -->
+      <div class="studio-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h3 id="manageSectionHeading" style="font-size: 0.92rem; color: var(--accent, #00f2fe); margin: 0;">Selected Anime Details</h3>
+          <span style="font-size: 0.72rem; color: #7e8b9b;">Tap EP to Edit • ✕ Delete</span>
+        </div>
+        <div id="manageList" class="manage-list"></div>
+      </div>
+    </section>
 
   </main>
 
-  <!-- Owner Password Modal -->
+  <!-- Hidden Owner Password Modal -->
   <div class="modal-overlay" id="authModal">
     <div class="modal-box">
-      <h2>Owner Access</h2>
+      <h2>Owner Verification</h2>
       <div class="form-group">
         <label>Enter Master Password</label>
         <input type="password" id="authPassword" placeholder="Owner key..." onkeydown="if(event.key === 'Enter') verifyOwner()">
       </div>
       <div class="error-msg" id="authError">Access Denied: Wrong Password</div>
       <div class="modal-btns">
-        <button class="btn-cancel" onclick="closeAllModals()">Cancel</button>
-        <button class="btn-submit" onclick="verifyOwner()">Unlock</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Owner Dashboard Modal -->
-  <div class="modal-overlay" id="masterModal">
-    <div class="modal-box master-box">
-      <h2>Owner Studio</h2>
-      
-      <form class="upload-section" onsubmit="event.preventDefault(); submitNewContent();">
-        <div class="form-group">
-          <label>Select Anime</label>
-          <select id="animeSelectDropdown" onchange="handleAnimeDropdownChange()">
-            <option value="NEW">+ Add New Anime</option>
-          </select>
-        </div>
-
-        <div class="form-group" id="titleInputGroup">
-          <label>Anime Title</label>
-          <input type="text" id="upTitle" placeholder="Anime Name (e.g. Naruto)">
-        </div>
-
-        <div class="form-group" id="posterInputGroup">
-          <label>Poster Image URL</label>
-          <input type="text" id="upPoster" placeholder="https://image-link.jpg">
-        </div>
-
-        <div class="form-group" id="genreInputGroup">
-          <label>Genre</label>
-          <input type="text" id="upGenre" placeholder="Action, Adventure">
-        </div>
-
-        <div class="form-group" id="seasonInputGroup">
-          <label>Season Number</label>
-          <input type="number" id="upSeasonNum" value="1" min="1">
-        </div>
-
-        <div class="form-group" id="epNumInputGroup">
-          <label>Episode Number</label>
-          <input type="number" id="upEpNum" value="1" min="1">
-        </div>
-
-        <div class="form-group" id="streamUrlInputGroup">
-          <label>Stream / Direct Video URL</label>
-          <input type="text" id="upStreamUrl" placeholder="Direct Stream link">
-        </div>
-        
-        <div style="display: flex; gap: 10px; margin-top: 10px;">
-          <button type="submit" id="submitContentBtn" class="btn-submit" style="flex: 2;">Publish Episode</button>
-          <button type="button" id="cancelEditBtn" class="btn-cancel" onclick="resetFormState()" style="display: none; flex: 1;">Cancel Edit</button>
-        </div>
-      </form>
-
-      <hr style="border: 0; border-top: 1px solid var(--surface-border, #1f2533); margin: 18px 0;">
-
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h3 style="font-size: 0.9rem; color: var(--accent, #00f2fe); margin: 0;">Manage Anime & Episodes</h3>
-        <span style="font-size: 0.75rem; color: #7e8b9b;">Click ✕ to delete single EP</span>
-      </div>
-      <div id="manageList" class="manage-list"></div>
-
-      <div class="modal-btns" style="margin-top: 16px;">
-        <button type="button" class="btn-cancel" style="width: 100%;" onclick="closeAllModals()">Close Studio</button>
+        <button class="btn-cancel" onclick="handleUiBack()">Cancel</button>
+        <button class="btn-submit" onclick="verifyOwner()">Unlock Studio</button>
       </div>
     </div>
   </div>
@@ -177,7 +181,7 @@
   <!-- Toast Notification -->
   <div id="toastNotification" class="toast-box"></div>
 
-  <!-- Deferred Firebase SDKs (Non-blocking instant UI render) -->
+  <!-- Deferred Firebase SDKs -->
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
