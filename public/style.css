@@ -50,7 +50,6 @@ img {
   border-bottom: 1px solid var(--surface-border);
 }
 
-/* Option 4: Sci-Fi & Mecha Chakra Petch Metallic Gradient Logo */
 .brand {
   font-family: 'Chakra Petch', sans-serif !important;
   font-style: italic;
@@ -73,7 +72,6 @@ img {
   transform: scale(0.96);
 }
 
-/* Brand Logo (Looks like a normal decorative badge to regular users) */
 .owner-logo-btn {
   width: 42px;
   height: 42px;
@@ -106,7 +104,6 @@ img {
   padding: 12px 14px 6px 14px; 
 }
 
-/* Back to Catalog Button */
 .btn-back-catalog {
   background: rgba(0, 242, 254, 0.06);
   color: var(--accent);
@@ -128,7 +125,7 @@ img {
   transform: scale(0.96);
 }
 
-/* Full-Page Owner Studio (Website Theme Matched) */
+/* Full-Page Owner Studio */
 .studio-full-page {
   display: none;
   flex-direction: column;
@@ -178,6 +175,166 @@ img {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+/* Series vs Movie Selector + Custom Color Swatches */
+.type-selector-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.type-pill {
+  background: #090a0f;
+  color: var(--text-muted);
+  border: 1px solid var(--surface-border);
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.type-pill.active {
+  border-color: var(--accent);
+  background: rgba(0, 242, 254, 0.12);
+  color: var(--accent);
+}
+
+.movie-color-box {
+  margin-top: 8px;
+  background: #090a0f;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.movie-color-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.movie-badge-live {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.color-swatches-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.color-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.color-swatch:active {
+  transform: scale(0.9);
+}
+
+.custom-color-wheel {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #1a1f2e;
+  border: 1px dashed var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.custom-color-wheel input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* Bulk vs Single Mode Tabs */
+.upload-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+  background: #090a0f;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--surface-border);
+}
+
+.mode-tab-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mode-tab-btn.active {
+  background: var(--accent);
+  color: #000;
+  box-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+}
+
+.bulk-textarea {
+  width: 100%;
+  background: #090a0f;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  padding: 10px;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  outline: none;
+  resize: vertical;
+  font-family: monospace;
+}
+
+.bulk-textarea:focus {
+  border-color: var(--accent);
+}
+
+.bulk-preview-box {
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: rgba(0, 242, 254, 0.06);
+  border: 1px dashed rgba(0, 242, 254, 0.35);
+  border-radius: 7px;
+  font-size: 0.75rem;
+  color: var(--accent);
+  line-height: 1.4;
+}
+
+.bulk-preview-box.limit-warn {
+  border-color: var(--danger);
+  background: rgba(255, 71, 87, 0.1);
+  color: #ff6b6b;
 }
 
 .owner-search-results {
@@ -241,7 +398,65 @@ img {
   object-fit: contain;
 }
 
-/* Overlay Video Bar */
+/* Auto-Next Episode Countdown Overlay */
+.auto-next-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 9, 13, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 2147483645;
+  padding: 16px;
+}
+
+.auto-next-card {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 24px rgba(0, 242, 254, 0.25);
+  border-radius: 14px;
+  padding: 18px 22px;
+  text-align: center;
+  max-width: 300px;
+  width: 100%;
+}
+
+.auto-next-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: var(--accent);
+  background: rgba(0, 242, 254, 0.1);
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+
+.auto-next-card h4 {
+  font-size: 1rem;
+  color: #fff;
+  margin: 10px 0 4px 0;
+}
+
+.auto-next-card p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.auto-next-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.auto-next-actions button {
+  flex: 1;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+}
+
 .video-overlay-bar {
   position: absolute;
   top: 12px;
@@ -285,7 +500,6 @@ img {
   pointer-events: none;
 }
 
-/* Player Meta Details */
 .player-meta { 
   background: var(--surface); 
   padding: 14px; 
@@ -320,7 +534,6 @@ img {
   margin-bottom: 10px;
 }
 
-/* Vertical Line-by-Line Episode List */
 .ep-vertical-list {
   display: flex;
   flex-direction: column;
@@ -332,6 +545,7 @@ img {
 }
 
 .ep-row-item {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -341,6 +555,7 @@ img {
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s ease;
+  overflow: hidden;
 }
 
 .ep-row-item:hover {
@@ -395,12 +610,31 @@ img {
   color: var(--accent);
 }
 
+/* Purple Premium NEW Corner Tag on Specific Newly Added Episodes */
+.ep-new-corner-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: linear-gradient(135deg, #9333ea 0%, #6d28d9 100%);
+  color: #ffffff;
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  padding: 2px 7px;
+  border-bottom-left-radius: 7px;
+  border-top-right-radius: 9px;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.65);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
 .ep-playing-tag {
   font-size: 0.7rem;
   color: var(--accent);
   font-weight: 700;
   letter-spacing: 0.5px;
   flex-shrink: 0;
+  margin-top: 4px;
 }
 
 .ep-resume-tag {
@@ -412,11 +646,12 @@ img {
   border-radius: 5px;
   font-weight: 700;
   flex-shrink: 0;
+  margin-top: 4px;
 }
 
-/* Search Box */
+/* Search & Genre Filter Pills */
 .search-box { 
-  margin-bottom: 18px; 
+  margin-bottom: 10px; 
 }
 
 .search-input {
@@ -438,7 +673,124 @@ img {
   border-color: var(--accent); 
 }
 
-/* Catalog Grid */
+.genre-pills-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+  scrollbar-width: none;
+}
+
+.genre-pills-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.genre-pill {
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--surface-border);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.genre-pill.active,
+.genre-pill:hover {
+  background: rgba(0, 242, 254, 0.14);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Continue Watching Row */
+.continue-section {
+  margin-bottom: 18px;
+}
+
+.continue-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.continue-row::-webkit-scrollbar {
+  display: none;
+}
+
+.continue-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  border-radius: 10px;
+  padding: 8px;
+  min-width: 245px;
+  max-width: 270px;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.continue-card:active {
+  transform: scale(0.98);
+}
+
+.continue-thumb {
+  width: 44px;
+  height: 60px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #151822;
+}
+
+.continue-info {
+  min-width: 0;
+  flex: 1;
+  padding-right: 16px;
+}
+
+.continue-info h4 {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 3px;
+}
+
+.continue-info p {
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.continue-dismiss {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.continue-dismiss:hover {
+  color: var(--danger);
+}
+
 .catalog-heading { 
   font-size: 0.92rem; 
   font-weight: 700; 
@@ -506,6 +858,48 @@ img {
   border: 1px solid var(--accent);
 }
 
+.badge-ep-count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(8, 9, 13, 0.88);
+  color: #fff;
+  font-size: 0.63rem;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* Custom Colored MOVIE Tag on Poster Card */
+.badge-movie-custom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+/* Purple NEW EP Indicator on Poster Bottom-Left */
+.badge-card-new-ep {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: linear-gradient(135deg, #9333ea 0%, #6d28d9 100%);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.65);
+}
+
 .card-meta { 
   padding: 10px; 
   text-align: center; 
@@ -523,6 +917,47 @@ img {
 .genre-tag { 
   font-size: 0.7rem; 
   color: var(--text-muted); 
+}
+
+/* Official Telegram Updates Footer */
+.portal-footer {
+  margin-top: 28px;
+  padding: 18px 12px 8px 12px;
+  border-top: 1px solid var(--surface-border);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-telegram-footer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(0, 136, 204, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  padding: 10px 18px;
+  border-radius: 24px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.btn-telegram-footer:hover,
+.btn-telegram-footer:active {
+  background: #0088cc;
+  color: #fff;
+  border-color: #0088cc;
+  box-shadow: 0 0 16px rgba(0, 136, 204, 0.45);
+}
+
+.footer-subtext {
+  font-size: 0.72rem;
+  color: var(--text-muted);
 }
 
 /* Modals */
@@ -608,7 +1043,7 @@ img {
   color: #00f2fe;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
@@ -616,6 +1051,20 @@ img {
 .ep-chip:hover {
   border-color: var(--accent);
   background: #1c2333;
+}
+
+.ep-chip.is-new-chip {
+  border-color: #a855f7;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.35);
+}
+
+.chip-new-dot {
+  background: #9333ea;
+  color: #fff;
+  font-size: 0.58rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 3px;
 }
 
 .btn-delete {
