@@ -408,7 +408,7 @@ img {
   display: none;
   align-items: center;
   justify-content: center;
-  z-index: 2147483645;
+  z-index: 30;
   padding: 16px;
 }
 
@@ -457,13 +457,14 @@ img {
   font-size: 0.8rem;
 }
 
+/* Fixed Z-Index so Player Controls stay inside Video & never overlap Top Navbar Logo */
 .video-overlay-bar {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
   display: flex;
   gap: 8px;
-  z-index: 2147483647 !important;
+  z-index: 20;
   pointer-events: auto;
 }
 
@@ -473,10 +474,10 @@ img {
   -webkit-backdrop-filter: blur(8px);
   color: var(--accent);
   border: 1px solid rgba(0, 242, 254, 0.45);
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -525,25 +526,26 @@ img {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.5px;
   color: var(--text-muted);
   border-top: 1px solid var(--surface-border);
   padding-top: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .ep-vertical-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   max-height: calc(100vh - 340px);
-  min-height: 220px;
+  min-height: 240px;
   overflow-y: auto;
   padding-right: 2px;
 }
 
+/* Bigger, Touch-Friendly Episode Buttons */
 .ep-row-item {
   position: relative;
   display: flex;
@@ -551,11 +553,13 @@ img {
   justify-content: space-between;
   background: #090a0f;
   border: 1px solid var(--surface-border);
-  padding: 11px 13px;
-  border-radius: 10px;
+  min-height: 54px;
+  padding: 14px 16px;
+  border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
   overflow: hidden;
+  touch-action: manipulation;
 }
 
 .ep-row-item:hover {
@@ -564,29 +568,29 @@ img {
 }
 
 .ep-row-item:active {
-  transform: scale(0.99);
+  transform: scale(0.985);
 }
 
 .ep-row-item.active {
-  background: rgba(0, 242, 254, 0.08);
+  background: rgba(0, 242, 254, 0.1);
   border-color: var(--accent);
-  box-shadow: 0 0 12px rgba(0, 242, 254, 0.2);
+  box-shadow: 0 0 14px rgba(0, 242, 254, 0.22);
 }
 
 .ep-row-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
 .ep-badge-num {
   background: #171b26;
   color: var(--accent);
-  font-size: 0.76rem;
+  font-size: 0.84rem;
   font-weight: 800;
-  padding: 5px 9px;
-  border-radius: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
   border: 1px solid var(--surface-border);
   flex-shrink: 0;
 }
@@ -598,7 +602,7 @@ img {
 }
 
 .ep-row-title {
-  font-size: 0.86rem;
+  font-size: 0.94rem;
   font-weight: 600;
   color: #fff;
   white-space: nowrap;
@@ -617,36 +621,36 @@ img {
   right: 0;
   background: linear-gradient(135deg, #9333ea 0%, #6d28d9 100%);
   color: #ffffff;
-  font-size: 0.56rem;
+  font-size: 0.58rem;
   font-weight: 900;
   letter-spacing: 0.7px;
-  padding: 2px 7px;
-  border-bottom-left-radius: 7px;
-  border-top-right-radius: 9px;
+  padding: 2px 8px;
+  border-bottom-left-radius: 8px;
+  border-top-right-radius: 11px;
   box-shadow: 0 0 10px rgba(168, 85, 247, 0.65);
   text-transform: uppercase;
   pointer-events: none;
 }
 
 .ep-playing-tag {
-  font-size: 0.7rem;
+  font-size: 0.74rem;
   color: var(--accent);
   font-weight: 700;
   letter-spacing: 0.5px;
   flex-shrink: 0;
-  margin-top: 4px;
+  margin-left: 8px;
 }
 
 .ep-resume-tag {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   color: #10b981;
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.35);
-  padding: 2px 7px;
-  border-radius: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
   font-weight: 700;
   flex-shrink: 0;
-  margin-top: 4px;
+  margin-left: 8px;
 }
 
 /* Search & Genre Filter Pills */
@@ -1184,8 +1188,8 @@ img {
 /* Transition Season Buttons */
 .season-nav-btn {
   width: 100%;
-  padding: 12px 14px;
-  border-radius: 8px;
+  padding: 14px 16px;
+  border-radius: 10px;
   border: 1px dashed var(--accent, #00f2fe);
   background: rgba(0, 242, 254, 0.08);
   color: #00f2fe;
@@ -1193,7 +1197,7 @@ img {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   margin: 8px 0;
   transition: all 0.2s ease;
 }
