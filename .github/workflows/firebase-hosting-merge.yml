@@ -9,9 +9,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: FirebaseExtended/action-hosting-deploy@v0
+      - uses: actions/setup-node@v4
         with:
-          repoToken: '${{ secrets.GITHUB_TOKEN }}'
-          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANIME_PORTAL_TAMIL_3486B }}'
-          channelId: live
-          projectId: anime-portal-tamil-3486b
+          node-version: '20'
+      - run: npm install -g firebase-tools
+      - name: Deploy to Firebase Hosting
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANIME_PORTAL_TAMIL_3486B }}
+        run: |
+          echo "$FIREBASE_SA" > sa.json
+          export GOOGLE_APPLICATION_CREDENTIALS="$PWD/sa.json"
+          firebase deploy --only hosting --project anime-portal-tamil-3486b
+          rm -f sa.json
