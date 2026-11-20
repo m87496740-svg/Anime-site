@@ -5,10 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Anime Portal - Tamil Dubbed Anime Hub</title>
 
+  <!-- Instant Auto-Redirect from Old Links to Custom Domain -->
+  <script>
+    (function() {
+      const h = window.location.hostname;
+      if (h && h !== "anime-portal.xyz" && h !== "www.anime-portal.xyz" && h !== "localhost" && h !== "127.0.0.1") {
+        window.location.replace("https://anime-portal.xyz" + window.location.pathname + window.location.search + window.location.hash);
+      }
+    })();
+  </script>
+
   <!-- Speed Optimization -->
   <link rel="preconnect" href="https://tg-filestreambot-production-2333.up.railway.app">
   <link rel="dns-prefetch" href="https://tg-filestreambot-production-2333.up.railway.app">
   <link rel="preconnect" href="https://i.ibb.co" crossorigin>
+  <link rel="preconnect" href="https://img.anime-portal.xyz" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +39,7 @@
   <meta property="og:title" content="Anime Portal - Tamil Dubbed Anime Hub">
   <meta property="og:description" content="Stream high quality Tamil dubbed anime episodes anytime.">
   <meta property="og:image" content="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg">
-  <meta property="og:url" content="https://anime-site.egohacker41.workers.dev/">
+  <meta property="og:url" content="https://anime-portal.xyz/">
 
   <link rel="stylesheet" href="style.css">
 </head>
@@ -114,7 +125,7 @@
 
       <!-- Official Telegram Updates Footer -->
       <footer class="portal-footer">
-        <a href="https://t.me/" target="_blank" rel="noopener noreferrer" class="btn-telegram-footer">
+        <a href="https://t.me/+bagMFjWztjRiOTY1" target="_blank" rel="noopener noreferrer" class="btn-telegram-footer">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
           </svg>
@@ -162,7 +173,7 @@
 
           <div class="form-group" id="posterInputGroup">
             <label>Poster Image URL</label>
-            <input type="text" id="upPoster" placeholder="https://image-link.jpg">
+            <input type="text" id="upPoster" placeholder="https://img.anime-portal.xyz/uploads/poster.jpg">
           </div>
 
           <div class="form-group" id="genreInputGroup">
