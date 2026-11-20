@@ -457,7 +457,7 @@ img {
   font-size: 0.8rem;
 }
 
-/* Fixed Z-Index so Player Controls stay inside Video & never overlap Top Navbar Logo */
+/* Video Overlay Controls */
 .video-overlay-bar {
   position: absolute;
   top: 10px;
@@ -545,7 +545,7 @@ img {
   padding-right: 2px;
 }
 
-/* Bigger, Touch-Friendly Episode Buttons */
+/* Episode Row Items */
 .ep-row-item {
   position: relative;
   display: flex;
@@ -614,7 +614,7 @@ img {
   color: var(--accent);
 }
 
-/* Purple Premium NEW Corner Tag on Specific Newly Added Episodes */
+/* Purple Premium NEW Corner Tag */
 .ep-new-corner-tag {
   position: absolute;
   top: 0;
@@ -875,7 +875,6 @@ img {
   border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
-/* Custom Colored MOVIE Tag on Poster Card */
 .badge-movie-custom {
   position: absolute;
   top: 8px;
@@ -889,7 +888,6 @@ img {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
 
-/* Purple NEW EP Indicator on Poster Bottom-Left */
 .badge-card-new-ep {
   position: absolute;
   bottom: 8px;
@@ -1185,31 +1183,76 @@ img {
   box-shadow: 0 4px 20px rgba(255, 71, 87, 0.35);
 }
 
-/* Transition Season Buttons */
-.season-nav-btn {
-  width: 100%;
-  padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px dashed var(--accent, #00f2fe);
-  background: rgba(0, 242, 254, 0.08);
-  color: #00f2fe;
-  cursor: pointer;
+/* Compact Curved Pill Next & Back Season Buttons */
+.season-nav-wrap {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  font-size: 0.88rem;
-  margin: 8px 0;
-  transition: all 0.2s ease;
+  margin: 6px 0;
 }
 
-.season-nav-btn:hover, .season-nav-btn:active {
-  background: rgba(0, 242, 254, 0.18);
-  border-style: solid;
+.season-nav-btn {
+  width: auto;
+  min-width: 215px;
+  max-width: 92%;
+  padding: 9px 20px;
+  border-radius: 50px;
+  border: 1px solid rgba(0, 242, 254, 0.55);
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.16) 0%, rgba(0, 184, 212, 0.08) 100%);
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  box-shadow: 0 4px 16px rgba(0, 242, 254, 0.16);
+  transition: all 0.22s ease;
+  touch-action: manipulation;
 }
 
-.prev-season {
-  border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.08);
-  color: #60a5fa;
-  margin-bottom: 8px;
+.season-nav-btn .season-pill-highlight {
+  color: var(--accent);
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(0, 242, 254, 0.45);
+}
+
+.season-nav-btn .season-pill-arrow {
+  color: var(--accent);
+  font-weight: 900;
+  font-size: 0.9rem;
+  transition: transform 0.2s ease;
+}
+
+.season-nav-btn.next-season:hover,
+.season-nav-btn.next-season:active {
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.28) 0%, rgba(0, 184, 212, 0.18) 100%);
+  border-color: var(--accent);
+  box-shadow: 0 0 20px rgba(0, 242, 254, 0.35);
+  transform: scale(0.97);
+}
+
+.season-nav-btn.next-season:hover .season-pill-arrow {
+  transform: translateX(3px);
+}
+
+.season-nav-btn.prev-season {
+  border-color: rgba(0, 242, 254, 0.38);
+  background: linear-gradient(135deg, rgba(18, 21, 30, 0.95) 0%, rgba(0, 242, 254, 0.1) 100%);
+  color: #d8f8ff;
+  box-shadow: 0 3px 12px rgba(0, 242, 254, 0.12);
+}
+
+.season-nav-btn.prev-season:hover,
+.season-nav-btn.prev-season:active {
+  border-color: var(--accent);
+  background: rgba(0, 242, 254, 0.2);
+  box-shadow: 0 0 16px rgba(0, 242, 254, 0.28);
+  transform: scale(0.97);
+}
+
+.season-nav-btn.prev-season:hover .season-pill-arrow {
+  transform: translateX(-3px);
 }
