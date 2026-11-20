@@ -22,7 +22,7 @@ const OWNER_EMAIL = "m87496740@gmail.com";
 const CACHE_KEY = "portal_anime_cache_v1";
 const ANIME_HISTORY_KEY = "portal_anime_history_v1";
 const MAX_BULK_PER_SESSION = 50;
-const NEW_EP_TTL_MS = 72 * 60 * 60 * 1000; // Auto-keep NEW badge for 72 hours or until next upload batch
+const NEW_EP_TTL_MS = 72 * 60 * 60 * 1000;
 
 let currentAnimeId = null;
 let currentEpIndex = 0;
@@ -37,7 +37,7 @@ let currentUploadMode = 'BULK';
 let activeGenreFilter = 'ALL';
 
 // Movie Tag & Custom Color State
-let selectedContentType = 'SERIES'; // 'SERIES' or 'MOVIE'
+let selectedContentType = 'SERIES';
 let selectedMovieColor = '#f59e0b';
 
 // Auto-Next Episode Countdown State
@@ -261,7 +261,7 @@ function getCardBadgeLabel(item) {
   return `${eps.length} ${eps.length === 1 ? 'EP' : 'EPS'}`;
 }
 
-// Render Public Anime Grid (with Custom MOVIE Tag & NEW EP indicator)
+// Render Public Anime Grid
 function renderAnimeGrid(list) {
   const grid = document.getElementById('animeGrid');
   if (!grid) return;
@@ -470,13 +470,18 @@ function renderSeasonView(item, season, targetIdx = 0) {
 
   const saved = getAnimeProgress(item.id);
 
+  // Compact Curved Pill Back Season Button
   const prevSeasonNum = availableSeasons.filter(s => s < currentSeason).pop();
   if (prevSeasonNum) {
+    const prevWrap = document.createElement('div');
+    prevWrap.className = 'season-nav-wrap';
     const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
     prevBtn.className = 'season-nav-btn prev-season';
-    prevBtn.innerHTML = `← Back to Season ${prevSeasonNum}`;
+    prevBtn.innerHTML = `<span class="season-pill-arrow">←</span> <span>Back to <span class="season-pill-highlight">Season ${prevSeasonNum}</span></span>`;
     prevBtn.onclick = () => renderSeasonView(item, prevSeasonNum, 0);
-    listContainer.appendChild(prevBtn);
+    prevWrap.appendChild(prevBtn);
+    listContainer.appendChild(prevWrap);
   }
 
   if (seasonEps.length === 0) {
@@ -491,7 +496,6 @@ function renderSeasonView(item, season, targetIdx = 0) {
       row.className = `ep-row-item ${isPlaying ? 'active' : ''}`;
       row.id = `ep-row-${idx}`;
 
-      // Purple Premium NEW Corner Badge on Newly Added Specific Episodes
       const newCornerHtml = showNewCorner ? '<span class="ep-new-corner-tag">NEW</span>' : '';
 
       let rightBadge = '';
@@ -522,16 +526,21 @@ function renderSeasonView(item, season, targetIdx = 0) {
     });
   }
 
+  // Compact Curved Pill Next Season Button
   const nextSeasonNum = availableSeasons.find(s => s > currentSeason);
   if (nextSeasonNum) {
+    const nextWrap = document.createElement('div');
+    nextWrap.className = 'season-nav-wrap';
     const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
     nextBtn.className = 'season-nav-btn next-season';
-    nextBtn.innerHTML = `<span>Completed Season ${currentSeason}?</span> <strong>Watch Season ${nextSeasonNum} →</strong>`;
+    nextBtn.innerHTML = `<span>Watch <span class="season-pill-highlight">Season ${nextSeasonNum}</span></span> <span class="season-pill-arrow">→</span>`;
     nextBtn.onclick = () => {
       renderSeasonView(item, nextSeasonNum, 0);
       window.scrollTo({ top: 260, behavior: 'smooth' });
     };
-    listContainer.appendChild(nextBtn);
+    nextWrap.appendChild(nextBtn);
+    listContainer.appendChild(nextWrap);
   }
 
   if (seasonEps.length > 0) {
@@ -1153,7 +1162,7 @@ async function submitNewContent() {
   const startEpNum = parseInt(document.getElementById('upEpNum').value) || 1;
   const nowTimestamp = Date.now();
 
-  // 3. BULK IMPORT MODE (Marks Only Newly Added Episodes as isNew: true)
+  // 3. BULK IMPORT MODE
   if (currentUploadMode === 'BULK') {
     const rawBulk = document.getElementById('upBulkUrls').value;
     const urls = parseBulkLinks(rawBulk);
@@ -1207,7 +1216,6 @@ async function submitNewContent() {
         let item = animeDatabase.find(a => a.id === selectedAnimeId);
         if (!item) return;
 
-        // Clear previous NEW flags so only this latest batch (e.g. 349 & 350) gets purple NEW badge
         let updatedEpisodes = (item.episodes || []).map(ep => ({ ...ep, isNew: false }));
 
         newBatchEpisodes.forEach((newEp) => {
@@ -1233,7 +1241,7 @@ async function submitNewContent() {
     return;
   }
 
-  // 4. SINGLE EPISODE MODE (Marks Only This Newly Added Episode as isNew: true)
+  // 4. SINGLE EPISODE MODE
   const streamUrl = document.getElementById('upStreamUrl').value.trim();
   if (!streamUrl) { showToast("Stream URL is required!", true); return; }
 
@@ -1272,7 +1280,6 @@ async function submitNewContent() {
       let item = animeDatabase.find(a => a.id === selectedAnimeId);
       if (!item) return;
 
-      // Shift NEW badge exclusively to the newly added episode
       let updatedEpisodes = (item.episodes || []).map(ep => ({ ...ep, isNew: false }));
       const epIdx = updatedEpisodes.findIndex(e => (e.season || 1) === seasonNum && e.ep === startEpNum);
 
