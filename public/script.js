@@ -36,6 +36,12 @@ let searchDebounceTimer = null;
 let currentUploadMode = 'BULK';
 let activeGenreFilter = 'ALL';
 
+// Viewer Player States (Speed, Fit Mode, Screen Lock)
+const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+let currentSpeedIdx = 0;
+let isFitScreen = false;
+let isScreenLocked = false;
+
 // Movie Tag & Custom Color State
 let selectedContentType = 'SERIES';
 let selectedMovieColor = '#f59e0b';
@@ -78,6 +84,28 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+// Close Three-Dot Player Menu when clicking outside
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('playerOptionsMenu');
+  const btn = document.getElementById('playerMoreBtn');
+  if (menu && menu.classList.contains('open')) {
+    if (!menu.contains(e.target) && e.target !== btn) {
+      menu.classList.remove('open');
+    }
+  }
+});
+
+function togglePlayerMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('playerOptionsMenu');
+  if (menu) menu.classList.toggle('open');
+}
+
+function closePlayerMenu() {
+  const menu = document.getElementById('playerOptionsMenu');
+  if (menu) menu.classList.remove('open');
+}
+
 // Helper: Check if an Episode should show the Purple NEW Badge
 function isEpisodeNew(ep) {
   if (!ep || !ep.isNew) return false;
@@ -85,15 +113,52 @@ function isEpisodeNew(ep) {
   return true;
 }
 
-// Helper: Calculate Contrast Text Color (Black or White) for Custom Movie Tag Color
-function getContrastTextColor(hexColor) {
-  const hex = (hexColor || '#f59e0b').replace('#', '');
-  if (hex.length !== 6) return '#000000';
-  const r = parseInt(hex.substr(0, 2), 16);
-  const g = parseInt(hex.substr(2, 2), 16);
-  const b = parseInt(hex.substr(4, 2), 16);
-  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-  return brightness > 150 ? '#000000' : '#ffffff';
+// ================= VIEWER CONTROLS (INSIDE THREE-DOT MENU) =================
+function setBufferingVisible(visible) {
+  const loader = document.getElementById('videoLoader');
+  const mediaHost = document.getElementById('mediaHost');
+  if (loader) loader.style.display = visible ? 'flex' : 'none';
+  if (mediaHost) mediaHost.classList.toggle('is-loading', visible);
+}
+
+function cyclePlaybackSpeed() {
+  currentSpeedIdx = (currentSpeedIdx + 1) % PLAYBACK_SPEEDS.length;
+  const speed = PLAYBACK_SPEEDS[currentSpeedIdx];
+  const vid = document.getElementById('directVideo');
+  if (vid) vid.playbackRate = speed;
+
+  const speedVal = document.getElementById('speedValText');
+  if (speedVal) speedVal.innerText = `${speed}x`;
+  showToast(`Playback Speed: ${speed}x`);
+}
+
+function toggleVideoFit() {
+  isFitScreen = !isFitScreen;
+  const vid = document.getElementById('directVideo');
+  const fitVal = document.getElementById('fitValText');
+
+  if (vid) {
+    if (isFitScreen) vid.classList.add('fit-cover');
+    else vid.classList.remove('fit-cover');
+  }
+  if (fitVal) fitVal.innerText = isFitScreen ? 'Fit Full' : 'Original';
+  showToast(isFitScreen ? 'Screen: Fit Full Screen' : 'Screen: Original Ratio');
+}
+
+function toggleScreenLock() {
+  closePlayerMenu();
+  isScreenLocked = !isScreenLocked;
+  const shield = document.getElementById('screenLockShield');
+  const overlayBar = document.getElementById('videoOverlayBar');
+  const lockVal = document.getElementById('lockValText');
+  const vid = document.getElementById('directVideo');
+
+  if (shield) shield.style.display = isScreenLocked ? 'flex' : 'none';
+  if (overlayBar) overlayBar.style.display = isScreenLocked ? 'none' : 'flex';
+  if (lockVal) lockVal.innerText = isScreenLocked ? 'On' : 'Off';
+  if (vid) vid.controls = !isScreenLocked;
+
+  showToast(isScreenLocked ? 'Screen Locked' : 'Screen Unlocked');
 }
 
 // ================= PER-ANIME WATCH HISTORY & CONTINUE WATCHING =================
@@ -143,13 +208,16 @@ function renderContinueWatching() {
   entries.forEach(entry => {
     const mins = Math.floor(entry.currentTime / 60);
     const secs = Math.floor(entry.currentTime % 60).toString().padStart(2, '0');
+    const isMovie = (entry.anime.contentType === 'MOVIE' || entry.anime.isMovie === true);
+    const subLabel = isMovie ? `Movie • ${mins}:${secs}` : `S${entry.season || 1} EP ${entry.epNum} • ${mins}:${secs}`;
+
     const card = document.createElement('div');
     card.className = 'continue-card';
     card.innerHTML = `
       <img src="${entry.anime.poster || 'https://via.placeholder.com/100x150/12151e/00f2fe?text=Anime'}" alt="${entry.anime.title}" class="continue-thumb" loading="lazy" draggable="false">
       <div class="continue-info">
         <h4>${entry.anime.title}</h4>
-        <p>S${entry.season || 1} EP ${entry.epNum} • ${mins}:${secs}</p>
+        <p>${subLabel}</p>
       </div>
       <button type="button" class="continue-dismiss" title="Remove">✕</button>
     `;
@@ -201,7 +269,7 @@ function showToast(message, isDanger = false) {
   if (!toast) return;
   toast.innerText = message;
   toast.className = 'toast-box show' + (isDanger ? ' toast-danger' : '');
-  setTimeout(() => toast.classList.remove('show'), 2800);
+  setTimeout(() => toast.classList.remove('show'), 2600);
 }
 
 // ================= GENRE & MOVIE FILTER =================
@@ -268,7 +336,7 @@ function renderAnimeGrid(list) {
   grid.innerHTML = '';
 
   if (!list || list.length === 0) {
-    grid.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem; padding: 20px; text-align: center; grid-column: span 2;">No anime found.</p>';
+    grid.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem; padding: 20px; text-align: center; grid-column: span 2;">No anime or movie found.</p>';
     return;
   }
 
@@ -278,13 +346,12 @@ function renderAnimeGrid(list) {
     card.className = 'anime-card';
     const loadPriority = index < 6 ? 'eager' : 'lazy';
     const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
-    const hasNewEp = (item.episodes || []).some(ep => isEpisodeNew(ep));
+    const hasNewEp = !isMovie && (item.episodes || []).some(ep => isEpisodeNew(ep));
 
     let topRightBadge = '';
     if (isMovie) {
       const mColor = item.movieTagColor || '#f59e0b';
-      const txtColor = getContrastTextColor(mColor);
-      topRightBadge = `<span class="badge-movie-custom" style="background: ${mColor}; color: ${txtColor};">MOVIE</span>`;
+      topRightBadge = `<span class="badge-movie-custom" style="color: ${mColor}; border-color: ${mColor};">MOVIE</span>`;
     } else {
       topRightBadge = `<span class="badge-ep-count">${getCardBadgeLabel(item)}</span>`;
     }
@@ -311,6 +378,50 @@ function renderAnimeGrid(list) {
   grid.appendChild(fragment);
 }
 
+// Render More To Watch Recommendations inside Player
+function renderPlayerRecommendations(currentId, isMovieContext) {
+  const section = document.getElementById('playerRecSection');
+  const row = document.getElementById('playerRecRow');
+  if (!section || !row) return;
+
+  const others = animeDatabase.filter(a => a.id !== currentId);
+  if (!isMovieContext || others.length === 0) {
+    section.style.display = 'none';
+    row.innerHTML = '';
+    return;
+  }
+
+  // Prioritize other Movies first, then Series
+  const sorted = [...others].sort((a, b) => {
+    const aM = (a.contentType === 'MOVIE' || a.isMovie) ? 1 : 0;
+    const bM = (b.contentType === 'MOVIE' || b.isMovie) ? 1 : 0;
+    return bM - aM;
+  }).slice(0, 8);
+
+  section.style.display = 'block';
+  row.innerHTML = '';
+
+  sorted.forEach(item => {
+    const isM = (item.contentType === 'MOVIE' || item.isMovie === true);
+    const mColor = item.movieTagColor || '#f59e0b';
+    const badgeHtml = isM
+      ? `<span class="player-rec-badge" style="color: ${mColor}; border-color: ${mColor};">MOVIE</span>`
+      : `<span class="player-rec-badge" style="color: var(--accent); border-color: var(--accent);">SERIES</span>`;
+
+    const card = document.createElement('div');
+    card.className = 'player-rec-card';
+    card.innerHTML = `
+      <div class="player-rec-poster">
+        ${badgeHtml}
+        <img src="${item.poster || 'https://via.placeholder.com/200x300/12151e/00f2fe?text=Poster'}" alt="${item.title}" loading="lazy" draggable="false">
+      </div>
+      <div class="player-rec-title">${item.title}</div>
+    `;
+    card.onclick = () => activatePlayer(item.id);
+    row.appendChild(card);
+  });
+}
+
 // Mobile Back Button Navigation
 function pushViewState(viewName) {
   if (!history.state || history.state.view !== viewName) {
@@ -319,6 +430,8 @@ function pushViewState(viewName) {
 }
 
 function handleUiBack() {
+  closePlayerMenu();
+  if (isScreenLocked) toggleScreenLock();
   if (history.state && ['player', 'modal', 'studio'].includes(history.state.view)) {
     history.back();
   } else {
@@ -356,6 +469,8 @@ function playNextNow() {
 function triggerAutoNextCountdown() {
   const item = animeDatabase.find(a => a.id === currentAnimeId);
   if (!item || !item.episodes) return;
+  const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
+  if (isMovie) return;
 
   const allEps = item.episodes;
   const seasonEps = allEps.filter(e => (e.season || 1) === currentSeason);
@@ -414,6 +529,8 @@ function activatePlayer(animeId) {
   if (!item) return;
 
   cancelAutoNext();
+  closePlayerMenu();
+  if (isScreenLocked) toggleScreenLock();
   currentAnimeId = animeId;
   pushViewState('player');
 
@@ -423,7 +540,9 @@ function activatePlayer(animeId) {
   document.body.classList.add('player-active');
   document.getElementById('currentAnimeTitle').innerText = item.title;
 
+  const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
   const saved = getAnimeProgress(animeId);
+
   if (saved) {
     const targetSeason = saved.season || 1;
     const seasonEps = (item.episodes || []).filter(e => (e.season || 1) === targetSeason);
@@ -437,7 +556,7 @@ function activatePlayer(animeId) {
     if (resumeTimestamp > 5) {
       const mins = Math.floor(resumeTimestamp / 60);
       const secs = Math.floor(resumeTimestamp % 60).toString().padStart(2, '0');
-      showToast(`Resuming S${targetSeason} EP ${saved.epNum} at ${mins}:${secs}`);
+      showToast(isMovie ? `Resuming Movie at ${mins}:${secs}` : `Resuming S${targetSeason} EP ${saved.epNum} at ${mins}:${secs}`);
     }
   } else {
     resumeTimestamp = 0;
@@ -450,23 +569,62 @@ function activatePlayer(animeId) {
 
 function renderSeasonView(item, season, targetIdx = 0) {
   cancelAutoNext();
+  closePlayerMenu();
   currentSeason = season;
   const allEps = item.episodes || [];
+  const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
+
+  const sectionHead = document.getElementById('episodesSectionHead');
+  const epCountEl = document.getElementById('totalEpCount');
+  const listContainer = document.getElementById('epVerticalList');
+  if (!listContainer) return;
+  listContainer.innerHTML = '';
+
+  // Clean Compact Movie Player View + More to Watch Recommendations
+  if (isMovie) {
+    if (sectionHead) sectionHead.style.display = 'none';
+    listContainer.classList.add('is-movie-mode');
+    const movieEp = allEps[0];
+    currentEpIndex = 0;
+
+    listContainer.innerHTML = `
+      <div class="movie-player-banner">
+        <div class="movie-player-left">
+          <span class="movie-pill-tag">FULL MOVIE</span>
+          <span class="movie-banner-title">${item.title}</span>
+        </div>
+        <span class="ep-playing-tag">PLAYING</span>
+      </div>
+    `;
+
+    const prevBtn = document.getElementById('prevEpBtn');
+    const nextBtn = document.getElementById('nextEpBtn');
+    if (prevBtn) prevBtn.style.display = 'none';
+    if (nextBtn) nextBtn.style.display = 'none';
+
+    renderPlayerRecommendations(item.id, true);
+    if (movieEp) mountStream(movieEp, true);
+    return;
+  }
+
+  // Standard Series Episode View
+  listContainer.classList.remove('is-movie-mode');
+  renderPlayerRecommendations(item.id, false);
+  if (sectionHead) sectionHead.style.display = 'flex';
+  const prevBtn = document.getElementById('prevEpBtn');
+  const nextBtn = document.getElementById('nextEpBtn');
+  if (prevBtn) prevBtn.style.display = 'flex';
+  if (nextBtn) nextBtn.style.display = 'flex';
+
   const availableSeasons = [...new Set(allEps.map(e => e.season || 1))].sort((a, b) => a - b);
   if (availableSeasons.length === 0) availableSeasons.push(1);
 
   const seasonEps = allEps.filter(e => (e.season || 1) === currentSeason);
   currentEpIndex = (targetIdx !== null && targetIdx < seasonEps.length) ? targetIdx : 0;
 
-  const epCountEl = document.getElementById('totalEpCount');
   if (epCountEl) {
-    const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
-    epCountEl.innerText = isMovie ? 'Full Movie' : `Season ${currentSeason} • ${seasonEps.length} Episodes`;
+    epCountEl.innerText = `Season ${currentSeason} • ${seasonEps.length} Episodes`;
   }
-
-  const listContainer = document.getElementById('epVerticalList');
-  if (!listContainer) return;
-  listContainer.innerHTML = '';
 
   const saved = getAnimeProgress(item.id);
 
@@ -475,12 +633,12 @@ function renderSeasonView(item, season, targetIdx = 0) {
   if (prevSeasonNum) {
     const prevWrap = document.createElement('div');
     prevWrap.className = 'season-nav-wrap';
-    const prevBtn = document.createElement('button');
-    prevBtn.type = 'button';
-    prevBtn.className = 'season-nav-btn prev-season';
-    prevBtn.innerHTML = `<span class="season-pill-arrow">←</span> <span>Back to <span class="season-pill-highlight">Season ${prevSeasonNum}</span></span>`;
-    prevBtn.onclick = () => renderSeasonView(item, prevSeasonNum, 0);
-    prevWrap.appendChild(prevBtn);
+    const prevBtnEl = document.createElement('button');
+    prevBtnEl.type = 'button';
+    prevBtnEl.className = 'season-nav-btn prev-season';
+    prevBtnEl.innerHTML = `<span class="season-pill-arrow">←</span> <span>Back to <span class="season-pill-highlight">Season ${prevSeasonNum}</span></span>`;
+    prevBtnEl.onclick = () => renderSeasonView(item, prevSeasonNum, 0);
+    prevWrap.appendChild(prevBtnEl);
     listContainer.appendChild(prevWrap);
   }
 
@@ -531,15 +689,15 @@ function renderSeasonView(item, season, targetIdx = 0) {
   if (nextSeasonNum) {
     const nextWrap = document.createElement('div');
     nextWrap.className = 'season-nav-wrap';
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'season-nav-btn next-season';
-    nextBtn.innerHTML = `<span>Watch <span class="season-pill-highlight">Season ${nextSeasonNum}</span></span> <span class="season-pill-arrow">→</span>`;
-    nextBtn.onclick = () => {
+    const nextBtnEl = document.createElement('button');
+    nextBtnEl.type = 'button';
+    nextBtnEl.className = 'season-nav-btn next-season';
+    nextBtnEl.innerHTML = `<span>Watch <span class="season-pill-highlight">Season ${nextSeasonNum}</span></span> <span class="season-pill-arrow">→</span>`;
+    nextBtnEl.onclick = () => {
       renderSeasonView(item, nextSeasonNum, 0);
       window.scrollTo({ top: 260, behavior: 'smooth' });
     };
-    nextWrap.appendChild(nextBtn);
+    nextWrap.appendChild(nextBtnEl);
     listContainer.appendChild(nextWrap);
   }
 
@@ -558,11 +716,15 @@ function updatePlayerUIForSeason(episodes) {
   if (prevBtn) prevBtn.disabled = (currentEpIndex === 0);
   if (nextBtn) nextBtn.disabled = (currentEpIndex === episodes.length - 1);
 
-  mountStream(episodes[currentEpIndex]);
+  mountStream(episodes[currentEpIndex], false);
 }
 
 function closePlayerViewUI() {
   cancelAutoNext();
+  closePlayerMenu();
+  setBufferingVisible(false);
+  if (isScreenLocked) toggleScreenLock();
+
   const playerBox = document.getElementById('playerBox');
   const mediaHost = document.getElementById('mediaHost');
   if (mediaHost) {
@@ -584,6 +746,7 @@ function closePlayerView() {
 
 function changeEpisode(direction) {
   cancelAutoNext();
+  closePlayerMenu();
   const item = animeDatabase.find(a => a.id === currentAnimeId);
   if (!item || !item.episodes) return;
 
@@ -597,12 +760,15 @@ function changeEpisode(direction) {
   }
 }
 
-function mountStream(ep) {
+function mountStream(ep, isMovieMode = false) {
   if (!ep) return;
   cancelAutoNext();
+  setBufferingVisible(true);
+
+  const labelPrefix = isMovieMode ? 'Full Movie' : (ep.title || 'Episode ' + ep.ep);
   const currentEpTitle = document.getElementById('currentEpTitle');
   if (currentEpTitle) {
-    currentEpTitle.innerText = `${ep.title || 'Episode ' + ep.ep} • Loading Stream...`;
+    currentEpTitle.innerText = `${labelPrefix} • Loading Stream...`;
   }
 
   const mediaHost = document.getElementById('mediaHost');
@@ -614,6 +780,7 @@ function mountStream(ep) {
 
   let streamUrl = ep.stream_url ? ep.stream_url.trim() : '';
   if (!streamUrl) {
+    setBufferingVisible(false);
     mediaHost.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-size:0.85rem;padding:20px;">Stream link missing!</div>';
     return;
   }
@@ -622,8 +789,9 @@ function mountStream(ep) {
 
   const video = document.createElement('video');
   video.id = 'directVideo';
-  video.controls = true;
-  video.controlsList = 'nodownload';
+  video.controls = !isScreenLocked;
+  video.controlsList = 'nodownload nofullscreen';
+  video.disablePictureInPicture = true;
   video.autoplay = true;
   video.preload = 'metadata';
   video.playsInline = true;
@@ -633,7 +801,9 @@ function mountStream(ep) {
   video.style.width = '100%';
   video.style.height = '100%';
   video.style.background = '#000';
+  if (isFitScreen) video.classList.add('fit-cover');
   video.src = directVideoUrl;
+  video.playbackRate = PLAYBACK_SPEEDS[currentSpeedIdx];
 
   const triggerInstantPlay = () => {
     const p = video.play();
@@ -645,7 +815,12 @@ function mountStream(ep) {
     }
   };
 
+  video.onwaiting = () => setBufferingVisible(true);
+  video.onstalled = () => setBufferingVisible(true);
+  video.oncanplay = () => setBufferingVisible(false);
+
   video.onloadedmetadata = () => {
+    video.playbackRate = PLAYBACK_SPEEDS[currentSpeedIdx];
     if (resumeTimestamp > 0) {
       video.currentTime = resumeTimestamp;
       resumeTimestamp = 0;
@@ -654,8 +829,10 @@ function mountStream(ep) {
   };
 
   video.onplaying = () => {
+    setBufferingVisible(false);
+    video.playbackRate = PLAYBACK_SPEEDS[currentSpeedIdx];
     if (currentEpTitle) {
-      currentEpTitle.innerText = `${ep.title || 'Episode ' + ep.ep} • Now Streaming`;
+      currentEpTitle.innerText = `${labelPrefix} • Now Streaming`;
     }
   };
 
@@ -666,11 +843,13 @@ function mountStream(ep) {
   };
 
   video.onended = () => {
+    setBufferingVisible(false);
     clearAnimeProgress(currentAnimeId);
-    triggerAutoNextCountdown();
+    if (!isMovieMode) triggerAutoNextCountdown();
   };
 
   video.onerror = () => {
+    setBufferingVisible(false);
     mediaHost.innerHTML = '';
     const frame = document.createElement('iframe');
     frame.src = streamUrl;
@@ -686,25 +865,31 @@ function mountStream(ep) {
   triggerInstantPlay();
 }
 
+// Container Fullscreen (Keeps Top 4 Controls & Three-Dot Menu Visible in Fullscreen)
 function toggleFullScreen() {
+  closePlayerMenu();
+  const viewport = document.getElementById('viewport');
   const playerBox = document.getElementById('playerBox');
-  const videoEl = document.querySelector('#mediaHost video');
-  const iframeEl = document.querySelector('#mediaHost iframe');
 
-  if (videoEl) {
-    if (videoEl.webkitEnterFullscreen) { videoEl.webkitEnterFullscreen(); return; }
-    if (videoEl.requestFullscreen) { videoEl.requestFullscreen(); return; }
-  }
-  if (iframeEl && iframeEl.requestFullscreen) { iframeEl.requestFullscreen(); return; }
-
-  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-    if (playerBox.requestFullscreen) playerBox.requestFullscreen().catch(() => enableCinemaMode(playerBox));
-    else if (playerBox.webkitRequestFullscreen) playerBox.webkitRequestFullscreen();
-    else enableCinemaMode(playerBox);
+  if (!document.fullscreenElement && !document.webkitFullscreenElement && !playerBox.classList.contains('cinema-mode')) {
+    if (viewport && viewport.requestFullscreen) {
+      viewport.requestFullscreen().then(() => {
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      }).catch(() => enableCinemaMode(playerBox));
+    } else if (viewport && viewport.webkitRequestFullscreen) {
+      viewport.webkitRequestFullscreen();
+    } else {
+      enableCinemaMode(playerBox);
+    }
   } else {
     if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
     else if (document.webkitExitFullscreen) document.webkitExitFullscreen().catch(() => {});
     if (playerBox) playerBox.classList.remove('cinema-mode');
+    if (screen.orientation && screen.orientation.unlock) {
+      try { screen.orientation.unlock(); } catch (e) {}
+    }
   }
 }
 
@@ -716,23 +901,45 @@ function enableCinemaMode(box) {
   }
 }
 
-// ================= OWNER STUDIO: MOVIE COLOR TAG & NEW EPISODE TAGGING =================
+// ================= OWNER STUDIO: MOVIE MODE & OUTLINED BOX TAG =================
 
 function setContentType(type) {
   selectedContentType = type;
   const seriesBtn = document.getElementById('typeSeriesBtn');
   const movieBtn = document.getElementById('typeMovieBtn');
   const colorBox = document.getElementById('movieColorConfig');
+  const uploadTabs = document.getElementById('uploadModeTabs');
+  const seasonEpRow = document.getElementById('seasonEpRow');
+  const bulkGroup = document.getElementById('bulkUrlInputGroup');
+  const singleGroup = document.getElementById('streamUrlInputGroup');
+  const streamLabel = document.getElementById('streamUrlLabel');
+  const submitBtn = document.getElementById('submitContentBtn');
 
   if (type === 'MOVIE') {
     if (seriesBtn) seriesBtn.classList.remove('active');
     if (movieBtn) movieBtn.classList.add('active');
     if (colorBox) colorBox.style.display = 'block';
     pickMovieColor(selectedMovieColor);
+
+    if (!editingAnimeId) {
+      if (uploadTabs) uploadTabs.style.display = 'none';
+      if (seasonEpRow) seasonEpRow.style.display = 'none';
+      if (bulkGroup) bulkGroup.style.display = 'none';
+      if (singleGroup) singleGroup.style.display = 'block';
+      if (streamLabel) streamLabel.innerText = 'Movie Stream / Direct Video URL';
+      if (submitBtn) submitBtn.innerText = 'PUBLISH FULL MOVIE';
+    }
   } else {
     if (seriesBtn) seriesBtn.classList.add('active');
     if (movieBtn) movieBtn.classList.remove('active');
     if (colorBox) colorBox.style.display = 'none';
+
+    if (!editingAnimeId && !editingEpisodeRef) {
+      if (uploadTabs) uploadTabs.style.display = 'grid';
+      if (seasonEpRow) seasonEpRow.style.display = 'grid';
+      if (streamLabel) streamLabel.innerText = 'Stream / Direct Video URL';
+      setUploadMode(currentUploadMode);
+    }
   }
 }
 
@@ -742,8 +949,8 @@ function pickMovieColor(hex) {
   const preview = document.getElementById('movieBadgePreview');
   if (colorInput) colorInput.value = selectedMovieColor;
   if (preview) {
-    preview.style.background = selectedMovieColor;
-    preview.style.color = getContrastTextColor(selectedMovieColor);
+    preview.style.color = selectedMovieColor;
+    preview.style.borderColor = selectedMovieColor;
   }
 }
 
@@ -770,7 +977,7 @@ async function verifyOwner() {
       authError.style.display = 'none';
 
       openFullStudioPage();
-      showToast("Access Granted: Owner Studio Unlocked!");
+      showToast("Access Granted: Owner Studio Unlocked");
     } catch (err) {
       authError.innerText = "Firebase Auth Error: " + err.message;
       authError.style.display = 'block';
@@ -825,7 +1032,7 @@ function closeAllModals() {
 }
 
 function setUploadMode(mode) {
-  if (editingAnimeId || editingEpisodeRef) return;
+  if (editingAnimeId || editingEpisodeRef || selectedContentType === 'MOVIE') return;
   currentUploadMode = mode;
 
   const bulkBtn = document.getElementById('modeBulkBtn');
@@ -841,7 +1048,7 @@ function setUploadMode(mode) {
     if (bulkGroup) bulkGroup.style.display = 'block';
     if (singleGroup) singleGroup.style.display = 'none';
     if (epLabel) epLabel.innerText = 'Start From Episode';
-    if (submitBtn) submitBtn.innerText = '⚡ Bulk Publish Episodes';
+    if (submitBtn) submitBtn.innerText = 'BULK PUBLISH EPISODES';
     updateBulkPreview();
   } else {
     if (singleBtn) singleBtn.classList.add('active');
@@ -849,7 +1056,7 @@ function setUploadMode(mode) {
     if (bulkGroup) bulkGroup.style.display = 'none';
     if (singleGroup) singleGroup.style.display = 'block';
     if (epLabel) epLabel.innerText = 'Episode Number';
-    if (submitBtn) submitBtn.innerText = 'Publish Episode';
+    if (submitBtn) submitBtn.innerText = 'PUBLISH EPISODE';
   }
 }
 
@@ -886,10 +1093,10 @@ function updateBulkPreview() {
   const endEp = startEp + urls.length - 1;
   if (urls.length > MAX_BULK_PER_SESSION) {
     box.className = 'bulk-preview-box limit-warn';
-    box.innerHTML = `⚠️ <strong>${urls.length} links detected!</strong> Limit is <strong>${MAX_BULK_PER_SESSION} episodes per batch</strong>.`;
+    box.innerHTML = `[!] <strong>${urls.length} links detected</strong> — Limit is <strong>${MAX_BULK_PER_SESSION} episodes per batch</strong>.`;
   } else {
     box.className = 'bulk-preview-box';
-    box.innerHTML = `✅ Ready to Publish: <strong>${urls.length} Episode${urls.length > 1 ? 's' : ''}</strong> (Season ${seasonNum} • EP ${startEp} to EP ${endEp})`;
+    box.innerHTML = `READY • <strong>${urls.length} Episode${urls.length > 1 ? 's' : ''}</strong> (Season ${seasonNum} • EP ${startEp} to EP ${endEp})`;
   }
 }
 
@@ -921,8 +1128,8 @@ function filterOwnerAnimeList() {
     const pill = document.createElement('button');
     pill.type = 'button';
     pill.className = `owner-result-pill ${dropdown.value === item.id ? 'selected' : ''}`;
-    const prefix = (item.contentType === 'MOVIE' || item.isMovie) ? '🎬 ' : '';
-    pill.innerText = `${prefix}${item.title} (${(item.episodes || []).length})`;
+    const isMovie = (item.contentType === 'MOVIE' || item.isMovie);
+    pill.innerText = isMovie ? `[MOVIE] ${item.title}` : `${item.title} (${(item.episodes || []).length})`;
     pill.onclick = () => {
       dropdown.value = item.id;
       handleAnimeDropdownChange();
@@ -941,8 +1148,8 @@ function populateAnimeDropdown() {
   animeDatabase.forEach(item => {
     const opt = document.createElement('option');
     opt.value = item.id;
-    const prefix = (item.contentType === 'MOVIE' || item.isMovie) ? '[MOVIE] ' : '';
-    opt.innerText = `${prefix}${item.title} (${(item.episodes || []).length} Eps)`;
+    const isMovie = (item.contentType === 'MOVIE' || item.isMovie);
+    opt.innerText = isMovie ? `[MOVIE] ${item.title}` : `${item.title} (${(item.episodes || []).length} Eps)`;
     dropdown.appendChild(opt);
   });
 
@@ -961,14 +1168,10 @@ function handleAnimeDropdownChange() {
   if (editingAnimeId || editingEpisodeRef) {
     editingAnimeId = null;
     editingEpisodeRef = null;
-    document.getElementById('uploadModeTabs').style.display = 'grid';
-    document.getElementById('seasonInputGroup').style.display = 'block';
-    document.getElementById('epNumInputGroup').style.display = 'block';
     document.getElementById('upStreamUrl').value = '';
     const submitBtn = document.getElementById('submitContentBtn');
     submitBtn.style.background = '';
     document.getElementById('cancelEditBtn').style.display = 'none';
-    setUploadMode(currentUploadMode);
   }
 
   const titleGroup = document.getElementById('titleInputGroup');
@@ -997,10 +1200,26 @@ function handleAnimeDropdownChange() {
       genreGroup.style.display = 'none';
       typeGroup.style.display = 'none';
 
-      const allEps = item.episodes || [];
-      const currentSeasonInputVal = parseInt(seasonInput.value) || 1;
-      const seasonEps = allEps.filter(e => (e.season || 1) === currentSeasonInputVal);
-      epNumInput.value = seasonEps.length + 1;
+      const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
+      if (isMovie) {
+        selectedContentType = 'MOVIE';
+        document.getElementById('uploadModeTabs').style.display = 'none';
+        document.getElementById('seasonEpRow').style.display = 'none';
+        document.getElementById('bulkUrlInputGroup').style.display = 'none';
+        document.getElementById('streamUrlInputGroup').style.display = 'block';
+        document.getElementById('streamUrlLabel').innerText = 'Replace Movie Stream URL';
+        document.getElementById('submitContentBtn').innerText = 'UPDATE MOVIE LINK';
+      } else {
+        selectedContentType = 'SERIES';
+        document.getElementById('uploadModeTabs').style.display = 'grid';
+        document.getElementById('seasonEpRow').style.display = 'grid';
+        setUploadMode(currentUploadMode);
+
+        const allEps = item.episodes || [];
+        const currentSeasonInputVal = parseInt(seasonInput.value) || 1;
+        const seasonEps = allEps.filter(e => (e.season || 1) === currentSeasonInputVal);
+        epNumInput.value = seasonEps.length + 1;
+      }
     }
   }
 
@@ -1029,13 +1248,12 @@ function startEditAnime(animeId) {
   selectedMovieColor = item.movieTagColor || '#f59e0b';
   setContentType(isMovie ? 'MOVIE' : 'SERIES');
 
-  document.getElementById('seasonInputGroup').style.display = 'none';
-  document.getElementById('epNumInputGroup').style.display = 'none';
+  document.getElementById('seasonEpRow').style.display = 'none';
   document.getElementById('streamUrlInputGroup').style.display = 'none';
   document.getElementById('bulkUrlInputGroup').style.display = 'none';
 
   const submitBtn = document.getElementById('submitContentBtn');
-  submitBtn.innerText = '💾 Update Info & Tag';
+  submitBtn.innerText = 'SAVE INFO & TAG';
   submitBtn.style.background = '#10b981';
 
   document.getElementById('cancelEditBtn').style.display = 'block';
@@ -1049,8 +1267,10 @@ function startEditEpisode(animeId, seasonNumber, epNumber) {
   const targetEp = item.episodes.find(e => (e.season || 1) === seasonNumber && e.ep === epNumber);
   if (!targetEp) return;
 
+  const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
+
   editingAnimeId = null;
-  editingEpisodeRef = { animeId, season: seasonNumber, ep: epNumber };
+  editingEpisodeRef = { animeId, season: seasonNumber, ep: epNumber, isMovie };
 
   document.getElementById('uploadModeTabs').style.display = 'none';
   document.getElementById('titleInputGroup').style.display = 'none';
@@ -1059,17 +1279,17 @@ function startEditEpisode(animeId, seasonNumber, epNumber) {
   document.getElementById('contentTypeGroup').style.display = 'none';
   document.getElementById('bulkUrlInputGroup').style.display = 'none';
 
-  document.getElementById('seasonInputGroup').style.display = 'block';
-  document.getElementById('epNumInputGroup').style.display = 'block';
+  document.getElementById('seasonEpRow').style.display = isMovie ? 'none' : 'grid';
   document.getElementById('streamUrlInputGroup').style.display = 'block';
   document.getElementById('epNumLabel').innerText = 'Episode Number';
+  document.getElementById('streamUrlLabel').innerText = isMovie ? 'Movie Stream URL' : 'Stream / Direct Video URL';
 
   document.getElementById('upSeasonNum').value = targetEp.season || 1;
   document.getElementById('upEpNum').value = targetEp.ep;
   document.getElementById('upStreamUrl').value = targetEp.stream_url || '';
 
   const submitBtn = document.getElementById('submitContentBtn');
-  submitBtn.innerText = `💾 Update S${seasonNumber} EP ${epNumber}`;
+  submitBtn.innerText = isMovie ? 'SAVE MOVIE LINK' : `SAVE S${seasonNumber} EP ${epNumber}`;
   submitBtn.style.background = '#10b981';
 
   document.getElementById('cancelEditBtn').style.display = 'block';
@@ -1080,21 +1300,16 @@ function resetFormState() {
   editingAnimeId = null;
   editingEpisodeRef = null;
 
-  document.getElementById('uploadModeTabs').style.display = 'grid';
   document.getElementById('upTitle').value = '';
   document.getElementById('upPoster').value = '';
   document.getElementById('upGenre').value = '';
   document.getElementById('upStreamUrl').value = '';
   document.getElementById('upBulkUrls').value = '';
 
-  document.getElementById('seasonInputGroup').style.display = 'block';
-  document.getElementById('epNumInputGroup').style.display = 'block';
-
   const submitBtn = document.getElementById('submitContentBtn');
   submitBtn.style.background = '';
   document.getElementById('cancelEditBtn').style.display = 'none';
 
-  setUploadMode(currentUploadMode);
   handleAnimeDropdownChange();
 }
 
@@ -1116,17 +1331,17 @@ async function submitNewContent() {
         isMovie: selectedContentType === 'MOVIE',
         movieTagColor: selectedMovieColor
       });
-      showToast(`Updated "${updatedTitle}" successfully!`);
+      showToast(`Updated "${updatedTitle}" successfully`);
       resetFormState();
     } catch (error) { showToast("Update failed: " + error.message, true); }
     return;
   }
 
-  // 2. Update Single Existing Episode Link
+  // 2. Update Single Existing Episode / Movie Link
   if (editingEpisodeRef) {
-    const { animeId, season: oldSeason, ep: oldEp } = editingEpisodeRef;
-    const newSeason = parseInt(document.getElementById('upSeasonNum').value) || 1;
-    const newEp = parseInt(document.getElementById('upEpNum').value) || 1;
+    const { animeId, season: oldSeason, ep: oldEp, isMovie } = editingEpisodeRef;
+    const newSeason = isMovie ? 1 : (parseInt(document.getElementById('upSeasonNum').value) || 1);
+    const newEp = isMovie ? 1 : (parseInt(document.getElementById('upEpNum').value) || 1);
     const newStreamUrl = document.getElementById('upStreamUrl').value.trim();
 
     if (!newStreamUrl) { showToast("Stream URL cannot be empty!", true); return; }
@@ -1143,26 +1358,77 @@ async function submitNewContent() {
           ...existingEp,
           season: newSeason,
           ep: newEp,
-          title: `Season ${newSeason} EP ${newEp}`,
+          title: isMovie ? 'Full Movie' : `Season ${newSeason} EP ${newEp}`,
           stream_url: newStreamUrl
         };
         updatedEpisodes.sort((a, b) => ((a.season || 1) - (b.season || 1)) || (a.ep - b.ep));
 
         await db.collection("animes").doc(animeId).update({ episodes: updatedEpisodes });
-        showToast(`Updated S${newSeason} EP ${newEp}!`);
+        showToast(isMovie ? 'Updated Movie Stream Link' : `Updated S${newSeason} EP ${newEp}`);
         resetFormState();
       }
-    } catch (error) { showToast("Episode update failed: " + error.message, true); }
+    } catch (error) { showToast("Update failed: " + error.message, true); }
     return;
   }
 
   const dropdown = document.getElementById('animeSelectDropdown');
   const selectedAnimeId = dropdown.value;
-  const seasonNum = parseInt(document.getElementById('upSeasonNum').value) || 1;
-  const startEpNum = parseInt(document.getElementById('upEpNum').value) || 1;
   const nowTimestamp = Date.now();
 
-  // 3. BULK IMPORT MODE
+  // 3. MOVIE MODE DIRECT PUBLISH / UPDATE
+  if (selectedContentType === 'MOVIE') {
+    const streamUrl = document.getElementById('upStreamUrl').value.trim();
+    if (!streamUrl) { showToast("Movie Stream URL is required!", true); return; }
+
+    const movieEpObj = {
+      season: 1,
+      ep: 1,
+      title: 'Full Movie',
+      stream_url: streamUrl,
+      isNew: false,
+      addedAt: nowTimestamp
+    };
+
+    try {
+      if (selectedAnimeId === 'NEW') {
+        const title = document.getElementById('upTitle').value.trim();
+        const poster = document.getElementById('upPoster').value.trim() || 'https://via.placeholder.com/300x450/12151e/00f2fe?text=' + encodeURIComponent(title);
+        const genre = document.getElementById('upGenre').value.trim() || 'Tamil Dubbed Movie';
+
+        if (!title) { showToast("Movie Title is required!", true); return; }
+
+        const docRef = await db.collection("animes").add({
+          title,
+          poster,
+          genre,
+          contentType: 'MOVIE',
+          isMovie: true,
+          movieTagColor: selectedMovieColor,
+          episodes: [movieEpObj]
+        });
+
+        showToast(`Movie "${title}" Published`);
+        document.getElementById('upStreamUrl').value = '';
+        dropdown.value = docRef.id;
+        handleAnimeDropdownChange();
+        filterOwnerAnimeList();
+      } else {
+        await db.collection("animes").doc(selectedAnimeId).update({
+          contentType: 'MOVIE',
+          isMovie: true,
+          episodes: [movieEpObj]
+        });
+        showToast(`Movie Stream Updated`);
+        document.getElementById('upStreamUrl').value = '';
+      }
+    } catch (error) { showToast("Movie save failed: " + error.message, true); }
+    return;
+  }
+
+  const seasonNum = parseInt(document.getElementById('upSeasonNum').value) || 1;
+  const startEpNum = parseInt(document.getElementById('upEpNum').value) || 1;
+
+  // 4. BULK IMPORT MODE (SERIES)
   if (currentUploadMode === 'BULK') {
     const rawBulk = document.getElementById('upBulkUrls').value;
     const urls = parseBulkLinks(rawBulk);
@@ -1201,13 +1467,13 @@ async function submitNewContent() {
           title,
           poster,
           genre,
-          contentType: selectedContentType,
-          isMovie: selectedContentType === 'MOVIE',
+          contentType: 'SERIES',
+          isMovie: false,
           movieTagColor: selectedMovieColor,
           episodes: newBatchEpisodes
         });
 
-        showToast(`⚡ "${title}" Created with ${newBatchEpisodes.length} Episodes!`);
+        showToast(`"${title}" Created (${newBatchEpisodes.length} Episodes)`);
         document.getElementById('upBulkUrls').value = '';
         dropdown.value = docRef.id;
         handleAnimeDropdownChange();
@@ -1230,7 +1496,7 @@ async function submitNewContent() {
         updatedEpisodes.sort((a, b) => ((a.season || 1) - (b.season || 1)) || (a.ep - b.ep));
 
         await db.collection("animes").doc(selectedAnimeId).update({ episodes: updatedEpisodes });
-        showToast(`⚡ Published ${newBatchEpisodes.length} NEW Episodes (EP ${startEpNum}–${startEpNum + newBatchEpisodes.length - 1})!`);
+        showToast(`Published ${newBatchEpisodes.length} NEW Episodes (EP ${startEpNum}–${startEpNum + newBatchEpisodes.length - 1})`);
         document.getElementById('upBulkUrls').value = '';
         document.getElementById('upEpNum').value = startEpNum + newBatchEpisodes.length;
         updateBulkPreview();
@@ -1241,14 +1507,14 @@ async function submitNewContent() {
     return;
   }
 
-  // 4. SINGLE EPISODE MODE
+  // 5. SINGLE EPISODE MODE (SERIES)
   const streamUrl = document.getElementById('upStreamUrl').value.trim();
   if (!streamUrl) { showToast("Stream URL is required!", true); return; }
 
   const singleNewEp = {
     season: seasonNum,
     ep: startEpNum,
-    title: selectedContentType === 'MOVIE' && selectedAnimeId === 'NEW' ? 'Full Movie' : `Season ${seasonNum} EP ${startEpNum}`,
+    title: `Season ${seasonNum} EP ${startEpNum}`,
     stream_url: streamUrl,
     isNew: true,
     addedAt: nowTimestamp
@@ -1266,13 +1532,13 @@ async function submitNewContent() {
         title,
         poster,
         genre,
-        contentType: selectedContentType,
-        isMovie: selectedContentType === 'MOVIE',
+        contentType: 'SERIES',
+        isMovie: false,
         movieTagColor: selectedMovieColor,
         episodes: [singleNewEp]
       });
 
-      showToast(`"${title}" Created!`);
+      showToast(`"${title}" Created`);
       dropdown.value = docRef.id;
       handleAnimeDropdownChange();
       filterOwnerAnimeList();
@@ -1291,7 +1557,7 @@ async function submitNewContent() {
       }
 
       await db.collection("animes").doc(selectedAnimeId).update({ episodes: updatedEpisodes });
-      showToast(`Added Season ${seasonNum} EP ${startEpNum} with NEW tag!`);
+      showToast(`Added Season ${seasonNum} EP ${startEpNum} with NEW tag`);
     }
 
     document.getElementById('upStreamUrl').value = '';
@@ -1306,7 +1572,7 @@ async function clearNewBadgesForAnime(animeId) {
   const cleaned = item.episodes.map(ep => ({ ...ep, isNew: false }));
   try {
     await db.collection("animes").doc(animeId).update({ episodes: cleaned });
-    showToast("Cleared NEW badges!");
+    showToast("Cleared NEW badges");
   } catch (e) { showToast("Error: " + e.message, true); }
 }
 
@@ -1320,22 +1586,23 @@ function renderManageList() {
   const selectedId = dropdown.value;
 
   if (!selectedId || selectedId === 'NEW') {
-    if (heading) heading.innerText = 'Manage Selected Anime';
-    listContainer.innerHTML = '<p style="font-size: 0.78rem; color: var(--text-muted); text-align: center; padding: 14px; background: #090a0f; border-radius: 8px; border: 1px dashed var(--surface-border);">Mela search bar or dropdown-la oru anime-ai select pannunga — adhoda episodes list inge load aagum.</p>';
+    if (heading) heading.innerText = 'SELECTED TITLE DETAILS';
+    listContainer.innerHTML = '<p style="font-size: 0.78rem; color: var(--text-muted); text-align: center; padding: 14px; background: #090a0f; border-radius: 8px; border: 1px dashed var(--surface-border);">Select an anime or movie above to manage its episodes, links, and tags.</p>';
     return;
   }
 
   const item = animeDatabase.find(a => a.id === selectedId);
   if (!item) return;
 
-  if (heading) heading.innerText = `Manage: ${item.title}`;
+  const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
+  if (heading) heading.innerText = `MANAGE: ${item.title.toUpperCase()}`;
 
   const card = document.createElement('div');
   card.className = 'manage-item';
 
-  const hasNew = (item.episodes || []).some(ep => isEpisodeNew(ep));
+  const hasNew = !isMovie && (item.episodes || []).some(ep => isEpisodeNew(ep));
   const clearNewBtnHtml = hasNew
-    ? `<button type="button" onclick="clearNewBadgesForAnime('${item.id}')" style="background: #7e22ce; color: #fff; border: none; padding: 5px 8px; border-radius: 6px; font-size: 0.72rem; cursor: pointer;">Clear NEW</button>`
+    ? `<button type="button" onclick="clearNewBadgesForAnime('${item.id}')" style="background: #7e22ce; color: #fff; border: none; padding: 5px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">Clear NEW</button>`
     : '';
 
   const header = document.createElement('div');
@@ -1345,11 +1612,11 @@ function renderManageList() {
   header.style.flexWrap = 'wrap';
   header.style.gap = '6px';
   header.innerHTML = `
-    <strong style="color: #fff; font-size: 0.9rem;">${item.title}</strong>
+    <strong style="color: #fff; font-size: 0.9rem;">${isMovie ? '[MOVIE] ' : ''}${item.title}</strong>
     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
       ${clearNewBtnHtml}
-      <button type="button" onclick="startEditAnime('${item.id}')" style="background: #2563eb; color: #fff; border: none; padding: 5px 9px; border-radius: 6px; font-size: 0.74rem; cursor: pointer;">✏️ Edit Info / Tag</button>
-      <button type="button" class="btn-delete" onclick="removeAnime('${item.id}')">Delete Series</button>
+      <button type="button" onclick="startEditAnime('${item.id}')" style="background: #2563eb; color: #fff; border: none; padding: 5px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">✎ Edit Info / Tag</button>
+      <button type="button" class="btn-delete" onclick="removeAnime('${item.id}')">${isMovie ? 'Delete Movie' : 'Delete Series'}</button>
     </div>
   `;
   card.appendChild(header);
@@ -1362,7 +1629,13 @@ function renderManageList() {
 
   const eps = item.episodes || [];
   if (eps.length === 0) {
-    epWrap.innerHTML = '<span style="font-size: 0.74rem; color: #7e8b9b;">No episodes uploaded yet</span>';
+    epWrap.innerHTML = '<span style="font-size: 0.74rem; color: #7e8b9b;">No stream link uploaded yet</span>';
+  } else if (isMovie) {
+    const badge = document.createElement('span');
+    badge.className = 'ep-chip';
+    badge.innerHTML = `<span class="ep-edit-label">✎ Edit Full Movie Link</span>`;
+    badge.onclick = (e) => { e.stopPropagation(); startEditEpisode(item.id, 1, 1); };
+    epWrap.appendChild(badge);
   } else {
     eps.forEach((ep) => {
       const sNum = ep.season || 1;
@@ -1370,7 +1643,7 @@ function renderManageList() {
       const badge = document.createElement('span');
       badge.className = `ep-chip ${isNew ? 'is-new-chip' : ''}`;
       badge.innerHTML = `
-        <span class="ep-edit-label">✏️ S${sNum} EP${ep.ep}</span>
+        <span class="ep-edit-label">✎ S${sNum} EP${ep.ep}</span>
         ${isNew ? '<span class="chip-new-dot">NEW</span>' : ''}
         <span class="ep-del-x" style="color: #ff6b6b; font-weight: bold; padding-left: 4px;">✕</span>
       `;
@@ -1392,12 +1665,12 @@ async function removeSingleEpisode(animeId, seasonNumber, epNumber) {
   const filtered = item.episodes.filter(e => !((e.season || 1) === seasonNumber && e.ep === epNumber));
   try {
     await db.collection("animes").doc(animeId).update({ episodes: filtered });
-    showToast(`Season ${seasonNumber} EP ${epNumber} deleted!`, true);
+    showToast(`Season ${seasonNumber} EP ${epNumber} deleted`, true);
   } catch (error) { showToast("Delete error: " + error.message, true); }
 }
 
 async function removeAnime(animeId) {
-  if (!confirm("Are you sure you want to delete this ENTIRE anime series?")) return;
+  if (!confirm("Are you sure you want to delete this ENTIRE anime / movie?")) return;
   try {
     await db.collection("animes").doc(animeId).delete();
     clearAnimeProgress(animeId);
@@ -1405,7 +1678,7 @@ async function removeAnime(animeId) {
     handleAnimeDropdownChange();
     filterOwnerAnimeList();
     if (currentAnimeId === animeId) closePlayerViewUI();
-    showToast("Anime series removed completely.", true);
+    showToast("Removed completely", true);
   } catch (error) { showToast("Delete error: " + error.message, true); }
 }
 
