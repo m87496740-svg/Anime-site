@@ -64,6 +64,21 @@
       <div class="video-viewport" id="viewport">
         <div class="media-host" id="mediaHost"></div>
 
+        <!-- Pure Cyan Loading Spinner (Zero Text & Solid Black Backdrop) -->
+        <div class="video-loader-overlay" id="videoLoader">
+          <div class="cyber-spinner"></div>
+        </div>
+
+        <!-- Compact Round Lock Button on Top-Left -->
+        <div class="screen-lock-shield" id="screenLockShield">
+          <button type="button" class="btn-unlock-round" onclick="toggleScreenLock()" title="Unlock Screen">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </button>
+        </div>
+
         <!-- Auto-Next Episode Binge Countdown Overlay -->
         <div class="auto-next-overlay" id="autoNextOverlay">
           <div class="auto-next-card">
@@ -72,15 +87,34 @@
             <p id="autoNextCountdown">Playing in 3s...</p>
             <div class="auto-next-actions">
               <button type="button" class="btn-cancel" onclick="cancelAutoNext()">Cancel</button>
-              <button type="button" class="btn-submit" onclick="playNextNow()">▶ Play Now</button>
+              <button type="button" class="btn-submit" onclick="playNextNow()">▸ Play Now</button>
             </div>
           </div>
         </div>
         
-        <div class="video-overlay-bar">
-          <button class="v-btn" id="prevEpBtn" onclick="changeEpisode(-1)" title="Previous Episode">⏮</button>
-          <button class="v-btn" onclick="toggleFullScreen()" title="Fullscreen">⛶</button>
-          <button class="v-btn" id="nextEpBtn" onclick="changeEpisode(1)" title="Next Episode">⏭</button>
+        <!-- Compact Top-Right 4 Controls: Prev, Expand, Next + Three-Dot Menu -->
+        <div class="video-overlay-bar" id="videoOverlayBar">
+          <button type="button" class="v-btn" id="prevEpBtn" onclick="changeEpisode(-1)" title="Previous Episode">⏮</button>
+          <button type="button" class="v-btn" onclick="toggleFullScreen()" title="Expand Fullscreen">⛶</button>
+          <button type="button" class="v-btn" id="nextEpBtn" onclick="changeEpisode(1)" title="Next Episode">⏭</button>
+          
+          <div class="player-more-wrap">
+            <button type="button" class="v-btn" id="playerMoreBtn" onclick="togglePlayerMenu(event)" title="Player Options">⋮</button>
+            <div class="player-options-menu" id="playerOptionsMenu" onclick="event.stopPropagation()">
+              <button type="button" class="p-menu-item" onclick="cyclePlaybackSpeed()">
+                <span class="p-menu-label">Playback Speed</span>
+                <span class="p-menu-val" id="speedValText">1x</span>
+              </button>
+              <button type="button" class="p-menu-item" onclick="toggleVideoFit()">
+                <span class="p-menu-label">Screen Fit</span>
+                <span class="p-menu-val" id="fitValText">Original</span>
+              </button>
+              <button type="button" class="p-menu-item" onclick="toggleScreenLock()">
+                <span class="p-menu-label">Screen Lock</span>
+                <span class="p-menu-val" id="lockValText">Off</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -88,24 +122,34 @@
         <h2 class="current-title" id="currentAnimeTitle">Anime Title</h2>
         <div class="current-episode" id="currentEpTitle">Episode 1 • Now Streaming</div>
 
-        <div class="episodes-section-head">
+        <div class="episodes-section-head" id="episodesSectionHead">
           <span>EPISODES</span>
           <span id="totalEpCount" style="color: var(--text-muted, #7e8b9b); font-size: 0.78rem;"></span>
         </div>
         <div class="ep-vertical-list" id="epVerticalList"></div>
+
+        <!-- Recommended / More to Watch Section (Shown cleanly below Movie / Player) -->
+        <div class="player-rec-section" id="playerRecSection" style="display: none;">
+          <div class="player-rec-head">MORE TO WATCH</div>
+          <div class="player-rec-row" id="playerRecRow"></div>
+        </div>
       </div>
     </section>
 
     <!-- Main Browse View -->
     <div id="mainBrowseView">
       <div class="search-box">
-        <input type="text" id="searchInput" class="search-input" placeholder="Search Tamil anime or genre..." oninput="handleSearch()">
+        <svg class="search-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" class="search-input" placeholder="Search Tamil anime, movies or genre..." oninput="handleSearch()">
       </div>
 
       <!-- Genre & Movie Filter Pills -->
       <div class="genre-pills-bar" id="genrePillsBar">
         <button type="button" class="genre-pill active" onclick="selectGenreFilter('ALL', this)">All</button>
-        <button type="button" class="genre-pill" onclick="selectGenreFilter('MOVIE', this)">🎬 Movies</button>
+        <button type="button" class="genre-pill" onclick="selectGenreFilter('MOVIE', this)">Movies</button>
         <button type="button" class="genre-pill" onclick="selectGenreFilter('Action', this)">Action</button>
         <button type="button" class="genre-pill" onclick="selectGenreFilter('Isekai', this)">Isekai</button>
         <button type="button" class="genre-pill" onclick="selectGenreFilter('Fantasy', this)">Fantasy</button>
@@ -116,7 +160,7 @@
 
       <!-- Continue Watching Section -->
       <section class="continue-section" id="continueWatchingSection" style="display: none;">
-        <div class="catalog-heading" style="color: var(--accent);">▶ CONTINUE WATCHING</div>
+        <div class="catalog-heading" style="color: var(--accent);">▸ CONTINUE WATCHING</div>
         <div class="continue-row" id="continueWatchingRow"></div>
       </section>
 
@@ -146,29 +190,29 @@
 
       <!-- Quick Anime Search Inside Owner Studio -->
       <div class="studio-card">
-        <label class="studio-label">🔍 Quick Search Anime to Edit / Add Episode</label>
-        <input type="text" id="ownerAnimeSearch" class="search-input" placeholder="Type anime name to filter..." oninput="filterOwnerAnimeList()">
+        <label class="studio-label">QUICK FILTER • SELECT ANIME OR MOVIE</label>
+        <input type="text" id="ownerAnimeSearch" class="search-input" style="padding-left: 14px;" placeholder="Type title or genre to filter..." oninput="filterOwnerAnimeList()">
         <div id="ownerSearchResults" class="owner-search-results"></div>
       </div>
 
       <!-- Add / Update Form -->
       <div class="studio-card">
         <div class="upload-mode-tabs" id="uploadModeTabs">
-          <button type="button" id="modeBulkBtn" class="mode-tab-btn active" onclick="setUploadMode('BULK')">⚡ Bulk Import (Max 50)</button>
-          <button type="button" id="modeSingleBtn" class="mode-tab-btn" onclick="setUploadMode('SINGLE')">1️⃣ Single Episode</button>
+          <button type="button" id="modeBulkBtn" class="mode-tab-btn active" onclick="setUploadMode('BULK')">BULK IMPORT (MAX 50)</button>
+          <button type="button" id="modeSingleBtn" class="mode-tab-btn" onclick="setUploadMode('SINGLE')">SINGLE EPISODE</button>
         </div>
 
         <form class="upload-section" onsubmit="event.preventDefault(); submitNewContent();">
           <div class="form-group">
-            <label>Selected Mode / Anime</label>
+            <label>Selected Mode / Title</label>
             <select id="animeSelectDropdown" onchange="handleAnimeDropdownChange()">
               <option value="NEW">+ Add New Anime / Movie</option>
             </select>
           </div>
 
           <div class="form-group" id="titleInputGroup">
-            <label>Title (Anime / Movie Name)</label>
-            <input type="text" id="upTitle" placeholder="e.g. Naruto Shippuden or Your Name">
+            <label id="titleInputLabel">Title (Anime / Movie Name)</label>
+            <input type="text" id="upTitle" placeholder="e.g. Demon Slayer: Infinity Castle">
           </div>
 
           <div class="form-group" id="posterInputGroup">
@@ -181,18 +225,18 @@
             <input type="text" id="upGenre" placeholder="Action, Fantasy">
           </div>
 
-          <!-- Content Type: Series vs Movie + Custom Tag Color Picker -->
+          <!-- Content Type: Series vs Movie + Outlined Box Color Picker -->
           <div class="form-group" id="contentTypeGroup">
-            <label>Category Tag (Series / Custom Movie Badge)</label>
+            <label>Content Category</label>
             <div class="type-selector-row">
-              <button type="button" id="typeSeriesBtn" class="type-pill active" onclick="setContentType('SERIES')">📺 Anime Series</button>
-              <button type="button" id="typeMovieBtn" class="type-pill" onclick="setContentType('MOVIE')">🎬 Movie Tag</button>
+              <button type="button" id="typeSeriesBtn" class="type-pill active" onclick="setContentType('SERIES')">ANIME SERIES</button>
+              <button type="button" id="typeMovieBtn" class="type-pill" onclick="setContentType('MOVIE')">FULL MOVIE</button>
             </div>
 
             <div id="movieColorConfig" class="movie-color-box" style="display: none;">
               <div class="movie-color-header">
-                <span>Choose MOVIE Tag Color:</span>
-                <span id="movieBadgePreview" class="movie-badge-live" style="background: #f59e0b; color: #000;">MOVIE</span>
+                <span>Top-Right MOVIE Box & Border Color:</span>
+                <span id="movieBadgePreview" class="movie-badge-live" style="color: #f59e0b; border-color: #f59e0b;">MOVIE</span>
               </div>
               <div class="color-swatches-row">
                 <button type="button" class="color-swatch" style="background: #f59e0b;" onclick="pickMovieColor('#f59e0b')" title="Gold"></button>
@@ -201,15 +245,16 @@
                 <button type="button" class="color-swatch" style="background: #ec4899;" onclick="pickMovieColor('#ec4899')" title="Neon Pink"></button>
                 <button type="button" class="color-swatch" style="background: #10b981;" onclick="pickMovieColor('#10b981')" title="Emerald Green"></button>
                 <button type="button" class="color-swatch" style="background: #00f2fe;" onclick="pickMovieColor('#00f2fe')" title="Cyber Cyan"></button>
-                <label class="custom-color-wheel" title="Pick Any Custom Color">
-                  🎨
+                <label class="custom-color-wheel" title="Custom Color Picker">
+                  <span>+</span>
                   <input type="color" id="upMovieColor" value="#f59e0b" oninput="pickMovieColor(this.value)">
                 </label>
               </div>
             </div>
           </div>
 
-          <div class="studio-row-2">
+          <!-- Season & Episode Row -->
+          <div class="studio-row-2" id="seasonEpRow">
             <div class="form-group" id="seasonInputGroup">
               <label>Season Number</label>
               <input type="number" id="upSeasonNum" value="1" min="1" oninput="handleAnimeDropdownChange(); updateBulkPreview();">
@@ -221,24 +266,24 @@
             </div>
           </div>
 
-          <!-- Single Episode URL Box -->
+          <!-- Single Episode / Movie Stream URL Box -->
           <div class="form-group" id="streamUrlInputGroup" style="display: none;">
-            <label>Stream / Direct Video URL</label>
-            <input type="text" id="upStreamUrl" placeholder="Direct Stream link">
+            <label id="streamUrlLabel">Stream / Direct Video URL</label>
+            <input type="text" id="upStreamUrl" placeholder="https://tg-filestreambot.../watch/...">
           </div>
 
           <!-- Bulk Episode URLs Textarea -->
           <div class="form-group" id="bulkUrlInputGroup">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
               <label style="margin: 0;">Paste Episode Links (One per line • Max 50)</label>
-              <button type="button" onclick="document.getElementById('upBulkUrls').value=''; updateBulkPreview();" style="background:none; border:none; color:#ff6b6b; font-size:0.72rem; cursor:pointer;">Clear</button>
+              <button type="button" onclick="document.getElementById('upBulkUrls').value=''; updateBulkPreview();" style="background:none; border:none; color:#ff6b6b; font-size:0.72rem; cursor:pointer; font-weight:600;">Clear</button>
             </div>
             <textarea id="upBulkUrls" rows="6" class="bulk-textarea" placeholder="https://tg-filestreambot.../watch/101&#10;https://tg-filestreambot.../watch/102" oninput="updateBulkPreview()"></textarea>
             <div id="bulkPreviewStatus" class="bulk-preview-box">0 valid links detected (Max 50 per batch)</div>
           </div>
           
           <div style="display: flex; gap: 10px; margin-top: 12px;">
-            <button type="submit" id="submitContentBtn" class="btn-submit" style="flex: 2;">⚡ Bulk Publish Episodes</button>
+            <button type="submit" id="submitContentBtn" class="btn-submit" style="flex: 2;">PUBLISH EPISODES</button>
             <button type="button" id="cancelEditBtn" class="btn-cancel" onclick="resetFormState()" style="display: none; flex: 1;">Cancel Edit</button>
           </div>
         </form>
@@ -247,7 +292,7 @@
       <!-- Selected Anime Manage Box -->
       <div class="studio-card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-          <h3 id="manageSectionHeading" style="font-size: 0.92rem; color: var(--accent, #00f2fe); margin: 0;">Selected Anime Details</h3>
+          <h3 id="manageSectionHeading" style="font-size: 0.9rem; color: var(--accent, #00f2fe); margin: 0; letter-spacing: 0.4px;">SELECTED TITLE DETAILS</h3>
           <span style="font-size: 0.72rem; color: #7e8b9b;">Tap EP to Edit • ✕ Delete</span>
         </div>
         <div id="manageList" class="manage-list"></div>
