@@ -45,10 +45,50 @@
 </head>
 <body oncontextmenu="return false;">
 
-  <!-- Top Navbar -->
-  <header class="navbar">
-    <div class="brand" onclick="if(document.getElementById('playerBox').style.display==='block' || document.getElementById('masterStudioPage').style.display==='flex') handleUiBack()">ANIME PORTAL</div>
-    <div class="owner-logo-btn" id="secretLogoTrigger" onclick="handleSecretLogoTap()">
+  <!-- Top Navbar (Winter Arc Styling Restricted Only to Header & Logo) -->
+  <header class="navbar winter-navbar">
+    <div class="header-snow-layer" aria-hidden="true">
+      <span class="h-flake f1">❄</span>
+      <span class="h-flake f2">•</span>
+      <span class="h-flake f3">❅</span>
+      <span class="h-flake f4">•</span>
+      <span class="h-flake f5">❄</span>
+      <span class="h-flake f6">•</span>
+      <span class="h-flake f7">❆</span>
+      <span class="h-flake f8">•</span>
+    </div>
+
+    <div class="brand-winter-wrap" onclick="if(document.getElementById('playerBox').style.display==='block' || document.getElementById('masterStudioPage').style.display==='flex') handleUiBack()">
+      <!-- Left Anime Ice Crystal Shard -->
+      <svg class="winter-shard-svg left" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+        <path d="M19 2L23 14L36 19L23 24L19 36L15 24L2 19L15 14L19 2Z" fill="url(#shardGradL)"/>
+        <path d="M7 7L14 14M31 7L24 14M7 31L14 24M31 31L24 24" stroke="#E6FAFF" stroke-width="1.6" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="shardGradL" x1="2" y1="2" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="52%" stop-color="#8CEEFF"/>
+            <stop offset="100%" stop-color="#00B8D4"/>
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div class="brand">ANIME PORTAL</div>
+
+      <!-- Right Anime Ice Crystal Shard -->
+      <svg class="winter-shard-svg right" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+        <path d="M19 2L23 14L36 19L23 24L19 36L15 24L2 19L15 14L19 2Z" fill="url(#shardGradR)"/>
+        <path d="M7 7L14 14M31 7L24 14M7 31L14 24M31 31L24 24" stroke="#E6FAFF" stroke-width="1.6" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="shardGradR" x1="36" y1="2" x2="2" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="52%" stop-color="#8CEEFF"/>
+            <stop offset="100%" stop-color="#00B8D4"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="owner-logo-btn winter-logo-ring" id="secretLogoTrigger" onclick="handleSecretLogoTap()">
       <img src="https://i.ibb.co/nMZM1H7Q/20469372-f19b-4534-9274-aeffbef98683.jpg" alt="Anime Portal Logo" class="brand-logo-img" decoding="async" draggable="false">
     </div>
   </header>
@@ -112,6 +152,10 @@
               <button type="button" class="p-menu-item" onclick="toggleScreenLock()">
                 <span class="p-menu-label">Screen Lock</span>
                 <span class="p-menu-val" id="lockValText">Off</span>
+              </button>
+              <button type="button" class="p-menu-item" onclick="openExternalAudioFallback()">
+                <span class="p-menu-label">Fix Audio / External</span>
+                <span class="p-menu-val">🔊</span>
               </button>
             </div>
           </div>
