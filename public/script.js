@@ -18,6 +18,32 @@ db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
 const OWNER_PASSWORD = "Kettavan77";
 const OWNER_EMAIL = "m87496740@gmail.com";
+const OWNER_DEVICE_TOKEN_KEY = "ap_owner_device_verified_77";
+
+// 3-Layer Invisible Owner Device Activation (?key=Kettavan77)
+(function initOwnerDeviceLock() {
+  const params = new URLSearchParams(window.location.search);
+  const keyParam = params.get('key');
+  if (keyParam === OWNER_PASSWORD) {
+    try {
+      localStorage.setItem(OWNER_DEVICE_TOKEN_KEY, "1");
+    } catch (e) {}
+    params.delete('key');
+    const cleanUrl =
+      window.location.pathname +
+      (params.toString() ? "?" + params.toString() : "") +
+      window.location.hash;
+    window.history.replaceState({}, document.title, cleanUrl);
+  }
+})();
+
+function isAuthorizedOwnerDevice() {
+  try {
+    return localStorage.getItem(OWNER_DEVICE_TOKEN_KEY) === "1";
+  } catch (e) {
+    return false;
+  }
+}
 
 const CACHE_KEY = "portal_anime_cache_v1";
 const ANIME_HISTORY_KEY = "portal_anime_history_v1";
@@ -27,6 +53,7 @@ const NEW_EP_TTL_MS = 72 * 60 * 60 * 1000;
 let currentAnimeId = null;
 let currentEpIndex = 0;
 let currentSeason = 1;
+let currentRawStreamUrl = "";
 let animeDatabase = [];
 let resumeTimestamp = 0;
 let failedAttempts = 0;
@@ -50,11 +77,13 @@ let selectedMovieColor = '#f59e0b';
 let autoNextInterval = null;
 let pendingNextAction = null;
 
-// Secret 5-Tap Logo Counter
+// Secret 5-Tap Logo Counter (Completely Dead on Non-Owner Devices)
 let logoTapCount = 0;
 let logoTapTimer = null;
 
 function handleSecretLogoTap() {
+  if (!isAuthorizedOwnerDevice()) return;
+
   logoTapCount++;
   clearTimeout(logoTapTimer);
 
@@ -69,12 +98,6 @@ function handleSecretLogoTap() {
   }, 1500);
 }
 
-if (new URLSearchParams(window.location.search).get('owner') === '1') {
-  window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => openAuthModal(), 200);
-  });
-}
-
 // Anti-Save / Long-Press Security
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('dragstart', (e) => e.preventDefault());
@@ -84,15 +107,17 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Close Three-Dot Player Menu when clicking outside
-document.addEventListener('click', (e) => {
-  const menu = document.getElementById('playerOptionsMenu');
-  const btn = document.getElementById('playerMoreBtn');
-  if (menu && menu.classList.contains('open')) {
-    if (!menu.contains(e.target) && e.target !== btn) {
-      menu.classList.remove('open');
+// Close Three-Dot Player Menu when touching/clicking anywhere outside (including video screen)
+['pointerdown', 'touchstart', 'click'].forEach((evtName) => {
+  document.addEventListener(evtName, (e) => {
+    const menu = document.getElementById('playerOptionsMenu');
+    const btn = document.getElementById('playerMoreBtn');
+    if (menu && menu.classList.contains('open')) {
+      if (!menu.contains(e.target) && e.target !== btn && (!btn || !btn.contains(e.target))) {
+        menu.classList.remove('open');
+      }
     }
-  }
+  }, true);
 });
 
 function togglePlayerMenu(e) {
@@ -159,6 +184,26 @@ function toggleScreenLock() {
   if (vid) vid.controls = !isScreenLocked;
 
   showToast(isScreenLocked ? 'Screen Locked' : 'Screen Unlocked');
+}
+
+// External / Direct Audio Fallback for Dolby / EAC3 / MKV Episodes
+function openExternalAudioFallback() {
+  closePlayerMenu();
+  if (!currentRawStreamUrl) {
+    showToast("No stream URL active", true);
+    return;
+  }
+  const directUrl = currentRawStreamUrl.includes('/watch/')
+    ? currentRawStreamUrl.replace('/watch/', '/')
+    : currentRawStreamUrl;
+
+  if (/Android/i.test(navigator.userAgent)) {
+    const noProto = directUrl.replace(/^https?:\/\//, '');
+    window.location.href = `intent://${noProto}#Intent;type=video/*;end`;
+  } else {
+    window.open(directUrl, '_blank', 'noopener');
+  }
+  showToast("Opening external audio stream...");
 }
 
 // ================= PER-ANIME WATCH HISTORY & CONTINUE WATCHING =================
@@ -391,7 +436,6 @@ function renderPlayerRecommendations(currentId, isMovieContext) {
     return;
   }
 
-  // Prioritize other Movies first, then Series
   const sorted = [...others].sort((a, b) => {
     const aM = (a.contentType === 'MOVIE' || a.isMovie) ? 1 : 0;
     const bM = (b.contentType === 'MOVIE' || b.isMovie) ? 1 : 0;
@@ -580,7 +624,6 @@ function renderSeasonView(item, season, targetIdx = 0) {
   if (!listContainer) return;
   listContainer.innerHTML = '';
 
-  // Clean Compact Movie Player View + More to Watch Recommendations
   if (isMovie) {
     if (sectionHead) sectionHead.style.display = 'none';
     listContainer.classList.add('is-movie-mode');
@@ -607,7 +650,6 @@ function renderSeasonView(item, season, targetIdx = 0) {
     return;
   }
 
-  // Standard Series Episode View
   listContainer.classList.remove('is-movie-mode');
   renderPlayerRecommendations(item.id, false);
   if (sectionHead) sectionHead.style.display = 'flex';
@@ -628,7 +670,6 @@ function renderSeasonView(item, season, targetIdx = 0) {
 
   const saved = getAnimeProgress(item.id);
 
-  // Compact Curved Pill Back Season Button
   const prevSeasonNum = availableSeasons.filter(s => s < currentSeason).pop();
   if (prevSeasonNum) {
     const prevWrap = document.createElement('div');
@@ -684,7 +725,6 @@ function renderSeasonView(item, season, targetIdx = 0) {
     });
   }
 
-  // Compact Curved Pill Next Season Button
   const nextSeasonNum = availableSeasons.find(s => s > currentSeason);
   if (nextSeasonNum) {
     const nextWrap = document.createElement('div');
@@ -779,6 +819,7 @@ function mountStream(ep, isMovieMode = false) {
   mediaHost.innerHTML = '';
 
   let streamUrl = ep.stream_url ? ep.stream_url.trim() : '';
+  currentRawStreamUrl = streamUrl;
   if (!streamUrl) {
     setBufferingVisible(false);
     mediaHost.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-size:0.85rem;padding:20px;">Stream link missing!</div>';
@@ -795,6 +836,9 @@ function mountStream(ep, isMovieMode = false) {
   video.autoplay = true;
   video.preload = 'metadata';
   video.playsInline = true;
+  video.muted = false;
+  video.defaultMuted = false;
+  video.volume = 1.0;
   video.setAttribute('autoplay', '');
   video.setAttribute('playsinline', '');
   video.setAttribute('webkit-playsinline', 'true');
@@ -805,21 +849,36 @@ function mountStream(ep, isMovieMode = false) {
   video.src = directVideoUrl;
   video.playbackRate = PLAYBACK_SPEEDS[currentSpeedIdx];
 
+  const enforceAudioUnmute = () => {
+    video.muted = false;
+    video.defaultMuted = false;
+    if (video.volume === 0) video.volume = 1.0;
+  };
+
   const triggerInstantPlay = () => {
+    enforceAudioUnmute();
     const p = video.play();
     if (p !== undefined) {
-      p.catch(() => {
+      p.then(() => {
+        enforceAudioUnmute();
+      }).catch(() => {
         video.muted = true;
-        video.play().then(() => { video.muted = false; }).catch(() => {});
+        video.play().then(() => {
+          enforceAudioUnmute();
+        }).catch(() => {});
       });
     }
   };
 
   video.onwaiting = () => setBufferingVisible(true);
   video.onstalled = () => setBufferingVisible(true);
-  video.oncanplay = () => setBufferingVisible(false);
+  video.oncanplay = () => {
+    setBufferingVisible(false);
+    enforceAudioUnmute();
+  };
 
   video.onloadedmetadata = () => {
+    enforceAudioUnmute();
     video.playbackRate = PLAYBACK_SPEEDS[currentSpeedIdx];
     if (resumeTimestamp > 0) {
       video.currentTime = resumeTimestamp;
@@ -830,10 +889,22 @@ function mountStream(ep, isMovieMode = false) {
 
   video.onplaying = () => {
     setBufferingVisible(false);
+    enforceAudioUnmute();
     video.playbackRate = PLAYBACK_SPEEDS[currentSpeedIdx];
     if (currentEpTitle) {
       currentEpTitle.innerText = `${labelPrefix} • Now Streaming`;
     }
+    setTimeout(() => {
+      const noTracks = video.audioTracks && video.audioTracks.length === 0;
+      const noMozAudio = typeof video.mozHasAudio !== 'undefined' && !video.mozHasAudio;
+      const noWebkitBytes =
+        typeof video.webkitAudioDecodedByteCount !== 'undefined' &&
+        video.currentTime > 1.5 &&
+        video.webkitAudioDecodedByteCount === 0;
+      if (noTracks || noMozAudio || noWebkitBytes) {
+        showToast("Unsupported audio codec — tap ⋮ → Fix Audio / External");
+      }
+    }, 2000);
   };
 
   video.ontimeupdate = () => {
@@ -955,6 +1026,7 @@ function pickMovieColor(hex) {
 }
 
 function openAuthModal() {
+  if (!isAuthorizedOwnerDevice()) return;
   pushViewState('modal');
   document.getElementById('authPassword').value = '';
   document.getElementById('authError').style.display = 'none';
@@ -966,12 +1038,19 @@ function openAuthModal() {
 }
 
 async function verifyOwner() {
+  if (!isAuthorizedOwnerDevice()) return;
   const val = document.getElementById('authPassword').value.trim();
   const authError = document.getElementById('authError');
 
   if (val === OWNER_PASSWORD) {
     try {
-      await auth.signInWithEmailAndPassword(OWNER_EMAIL, OWNER_PASSWORD);
+      const cred = await auth.signInWithEmailAndPassword(OWNER_EMAIL, OWNER_PASSWORD);
+      if (!cred.user || cred.user.email.toLowerCase() !== OWNER_EMAIL.toLowerCase()) {
+        await auth.signOut();
+        authError.innerText = "Access Denied: Unauthorized Account";
+        authError.style.display = 'block';
+        return;
+      }
       failedAttempts = 0;
       document.getElementById('authModal').style.display = 'none';
       authError.style.display = 'none';
@@ -997,6 +1076,7 @@ async function verifyOwner() {
 }
 
 function openFullStudioPage() {
+  if (!isAuthorizedOwnerDevice()) return;
   pushViewState('studio');
   document.getElementById('mainBrowseView').style.display = 'none';
   document.getElementById('playerBox').style.display = 'none';
@@ -1314,7 +1394,8 @@ function resetFormState() {
 }
 
 async function submitNewContent() {
-  // 1. Update Existing Anime / Movie Info & Tag Color
+  if (!isAuthorizedOwnerDevice()) return;
+
   if (editingAnimeId) {
     const updatedTitle = document.getElementById('upTitle').value.trim();
     const updatedPoster = document.getElementById('upPoster').value.trim();
@@ -1337,7 +1418,6 @@ async function submitNewContent() {
     return;
   }
 
-  // 2. Update Single Existing Episode / Movie Link
   if (editingEpisodeRef) {
     const { animeId, season: oldSeason, ep: oldEp, isMovie } = editingEpisodeRef;
     const newSeason = isMovie ? 1 : (parseInt(document.getElementById('upSeasonNum').value) || 1);
@@ -1375,7 +1455,6 @@ async function submitNewContent() {
   const selectedAnimeId = dropdown.value;
   const nowTimestamp = Date.now();
 
-  // 3. MOVIE MODE DIRECT PUBLISH / UPDATE
   if (selectedContentType === 'MOVIE') {
     const streamUrl = document.getElementById('upStreamUrl').value.trim();
     if (!streamUrl) { showToast("Movie Stream URL is required!", true); return; }
@@ -1428,7 +1507,6 @@ async function submitNewContent() {
   const seasonNum = parseInt(document.getElementById('upSeasonNum').value) || 1;
   const startEpNum = parseInt(document.getElementById('upEpNum').value) || 1;
 
-  // 4. BULK IMPORT MODE (SERIES)
   if (currentUploadMode === 'BULK') {
     const rawBulk = document.getElementById('upBulkUrls').value;
     const urls = parseBulkLinks(rawBulk);
@@ -1507,7 +1585,6 @@ async function submitNewContent() {
     return;
   }
 
-  // 5. SINGLE EPISODE MODE (SERIES)
   const streamUrl = document.getElementById('upStreamUrl').value.trim();
   if (!streamUrl) { showToast("Stream URL is required!", true); return; }
 
@@ -1565,7 +1642,6 @@ async function submitNewContent() {
   } catch (error) { showToast("Cloud save failed: " + error.message, true); }
 }
 
-// Clear Purple NEW Tags Manually for Selected Anime
 async function clearNewBadgesForAnime(animeId) {
   const item = animeDatabase.find(a => a.id === animeId);
   if (!item || !item.episodes) return;
