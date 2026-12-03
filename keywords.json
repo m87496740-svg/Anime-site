@@ -1,0 +1,23 @@
+{
+  "bot_username": "pro_file01_bot",
+  "items": {
+    "naruto_s1": {
+      "animeTitle": "Naruto",
+      "season": 1,
+      "batch": "naruto_s1_batch",
+      "newEp": "naruto_s1_new"
+    },
+    "demon_slayer_s1": {
+      "animeTitle": "Demon Slayer",
+      "season": 1,
+      "batch": "ds_s1_batch",
+      "newEp": "ds_s1_new"
+    },
+    "darling_in_the_franxx_s1": {
+      "animeTitle": "Darling in the Franxx",
+      "season": 1,
+      "batch": "ditf_s1_batch",
+      "newEp": "ditf_s1_new"
+    }
+  }
+}
