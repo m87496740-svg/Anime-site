@@ -9,17 +9,17 @@
   --danger: #ff4757;
 }
 
-* { 
-  box-sizing: border-box; 
-  margin: 0; 
-  padding: 0; 
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-touch-callout: none;
 }
 
-body { 
-  background-color: var(--bg); 
-  color: var(--text-main); 
+body {
+  background-color: var(--bg);
+  color: var(--text-main);
   padding-bottom: 24px;
   min-height: 100vh;
 }
@@ -35,7 +35,7 @@ img {
   pointer-events: none;
 }
 
-/* Top Navbar — Winter Arc Styling ONLY Inside Header & Logo */
+/* Top Navbar — Snowfall Kept, Crystal/Star Shapes Removed */
 .navbar {
   display: flex;
   justify-content: space-between;
@@ -101,7 +101,6 @@ img {
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   cursor: pointer;
   user-select: none;
   transition: transform 0.2s ease;
@@ -111,23 +110,16 @@ img {
   transform: scale(0.96);
 }
 
-.winter-shard-svg {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  filter: drop-shadow(0 0 6px rgba(140, 236, 255, 0.9));
-}
-
 .brand {
   font-family: 'Chakra Petch', sans-serif !important;
   font-style: italic;
   font-weight: 700;
-  font-size: 1.52rem;
+  font-size: 1.72rem;
   letter-spacing: 1.8px;
   text-transform: uppercase;
   cursor: pointer;
   user-select: none;
-  line-height: 1;
+  line-height: 1.08;
   background: linear-gradient(180deg, #ffffff 0%, #d4f8ff 42%, #68e8ff 78%, #00b8d4 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -163,10 +155,10 @@ img {
   display: block;
 }
 
-.container { 
-  max-width: 950px; 
-  margin: 0 auto; 
-  padding: 12px 14px 6px 14px; 
+.container {
+  max-width: 950px;
+  margin: 0 auto;
+  padding: 12px 14px 6px 14px;
 }
 
 .btn-back-catalog {
@@ -190,12 +182,21 @@ img {
   transform: scale(0.96);
 }
 
-/* Full-Page Owner Studio */
+/* Full-Page Owner Studio + Long-Press / Copy Lock */
 .studio-full-page {
   display: none;
   flex-direction: column;
   gap: 14px;
   padding-bottom: 24px;
+}
+
+.studio-no-copy,
+.studio-no-copy * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  -webkit-touch-callout: none !important;
 }
 
 .studio-top-bar {
@@ -231,19 +232,226 @@ img {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
 }
 
-.studio-label {
-  display: block;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.6px;
+.studio-card-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.studio-section-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
   color: var(--accent);
-  margin-bottom: 8px;
+  margin: 0;
+}
+
+.studio-hint {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.studio-search-pad {
+  padding-left: 14px !important;
+  margin-bottom: 10px;
 }
 
 .studio-row-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.studio-action-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.btn-flex-2 {
+  flex: 2;
+}
+
+.btn-flex-1 {
+  flex: 1;
+}
+
+.bulk-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.inline-label {
+  margin: 0 !important;
+}
+
+.btn-clear-bulk {
+  background: none;
+  border: none;
+  color: #ff6b6b;
+  font-size: 0.72rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Keywords Manager inside Owner Studio */
+.keyword-editor-box {
+  background: #090a0f;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.keywords-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.keyword-row-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #090a0f;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.keyword-row-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.keyword-row-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 3px;
+}
+
+.keyword-row-keys {
+  font-size: 0.72rem;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.keyword-row-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-kw-edit {
+  background: rgba(0, 242, 254, 0.12);
+  color: var(--accent);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Compact Curved Download Buttons Below Video Player (Strictly Fitted Inside Viewport) */
+.bot-download-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 7px;
+  width: 100%;
+  margin: 8px 0 6px 0;
+}
+
+.bot-dl-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  padding: 8px 9px;
+  border-radius: 14px;
+  text-decoration: none;
+  font-size: 0.7rem;
+  font-weight: 700;
+  min-height: 34px;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.bot-dl-btn:active {
+  transform: scale(0.97);
+}
+
+.bot-dl-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.bot-dl-main span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bot-dl-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.bot-dl-btn.batch-btn {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  box-shadow: 0 2px 10px rgba(239, 68, 68, 0.14);
+}
+
+.bot-dl-btn.batch-btn:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: #f87171;
+  color: #ffffff;
+}
+
+.bot-dl-btn.new-btn {
+  background: rgba(147, 51, 234, 0.14);
+  color: #e9d5ff;
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  box-shadow: 0 2px 10px rgba(147, 51, 234, 0.14);
+}
+
+.bot-dl-btn.new-btn:hover {
+  background: rgba(147, 51, 234, 0.22);
+  border-color: #c084fc;
+  color: #ffffff;
+}
+
+.bot-dl-btn small {
+  font-size: 0.58rem;
+  font-weight: 800;
+  opacity: 0.92;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bot-dl-tip {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  margin-bottom: 10px;
 }
 
 /* Series vs Movie Selector + Custom Color Swatches */
@@ -417,7 +625,7 @@ img {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
+  margin-bottom: 10px;
   max-height: 150px;
   overflow-y: auto;
 }
@@ -766,25 +974,25 @@ img {
   flex-shrink: 0;
 }
 
-.player-meta { 
-  background: var(--surface); 
-  padding: 14px; 
+.player-meta {
+  background: var(--surface);
+  padding: 14px;
   border-radius: 12px;
   margin-top: 10px;
-  border: 1px solid var(--surface-border); 
+  border: 1px solid var(--surface-border);
 }
 
-.current-title { 
-  font-size: 1.15rem; 
-  font-weight: 700; 
+.current-title {
+  font-size: 1.15rem;
+  font-weight: 700;
   color: #fff;
   line-height: 1.25;
 }
 
-.current-episode { 
-  font-size: 0.84rem; 
-  color: var(--accent); 
-  margin: 4px 0 12px 0; 
+.current-episode {
+  font-size: 0.84rem;
+  color: var(--accent);
+  margin: 4px 0 8px 0;
 }
 
 .episodes-section-head {
@@ -1050,9 +1258,9 @@ img {
 }
 
 /* Search & Genre Filter Pills */
-.search-box { 
+.search-box {
   position: relative;
-  margin-bottom: 12px; 
+  margin-bottom: 12px;
 }
 
 .search-icon-svg {
@@ -1080,7 +1288,7 @@ img {
   background: rgba(18, 21, 30, 0.92);
 }
 
-.search-input:focus { 
+.search-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 14px rgba(0, 242, 254, 0.16);
 }
@@ -1204,12 +1412,12 @@ img {
   color: var(--danger);
 }
 
-.catalog-heading { 
-  font-size: 0.86rem; 
-  font-weight: 800; 
+.catalog-heading {
+  font-size: 0.86rem;
+  font-weight: 800;
   letter-spacing: 0.8px;
-  margin-bottom: 12px; 
-  color: var(--text-muted); 
+  margin-bottom: 12px;
+  color: var(--text-muted);
 }
 
 .anime-grid {
@@ -1219,9 +1427,9 @@ img {
 }
 
 @media (min-width: 600px) {
-  .anime-grid { 
-    grid-template-columns: repeat(3, 1fr); 
-    gap: 16px; 
+  .anime-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
   }
 }
 
@@ -1241,15 +1449,15 @@ img {
   transform: translateY(-2px);
 }
 
-.anime-card:active { 
-  transform: scale(0.97); 
+.anime-card:active {
+  transform: scale(0.97);
 }
 
-.poster-wrap { 
-  position: relative; 
-  width: 100%; 
-  padding-top: 140%; 
-  background: #151822; 
+.poster-wrap {
+  position: relative;
+  width: 100%;
+  padding-top: 140%;
+  background: #151822;
 }
 
 .poster-wrap::after {
@@ -1333,9 +1541,9 @@ img {
   z-index: 2;
 }
 
-.card-meta { 
-  padding: 10px 10px 12px 10px; 
-  text-align: center; 
+.card-meta {
+  padding: 10px 10px 12px 10px;
+  text-align: center;
 }
 
 .card-meta h3 {
@@ -1348,9 +1556,9 @@ img {
   margin-bottom: 4px;
 }
 
-.genre-tag { 
-  font-size: 0.72rem; 
-  color: var(--text-muted); 
+.genre-tag {
+  font-size: 0.72rem;
+  color: var(--text-muted);
 }
 
 /* Official Telegram Updates Footer */
@@ -1416,22 +1624,22 @@ img {
   padding: 20px;
 }
 
-.modal-box h2 { 
-  font-size: 1.15rem; 
-  color: var(--accent); 
-  margin-bottom: 14px; 
-  text-align: center; 
+.modal-box h2 {
+  font-size: 1.15rem;
+  color: var(--accent);
+  margin-bottom: 14px;
+  text-align: center;
 }
 
-.form-group { 
-  margin-bottom: 11px; 
+.form-group {
+  margin-bottom: 11px;
 }
 
-.form-group label { 
-  display: block; 
-  font-size: 0.75rem; 
-  color: var(--text-muted); 
-  margin-bottom: 4px; 
+.form-group label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
 }
 
 .form-group input, .form-group select {
@@ -1445,8 +1653,8 @@ img {
   outline: none;
 }
 
-.form-group input:focus, .form-group select:focus { 
-  border-color: var(--accent); 
+.form-group input:focus, .form-group select:focus {
+  border-color: var(--accent);
 }
 
 /* Manage List */
@@ -1518,41 +1726,41 @@ img {
   transform: scale(0.95);
 }
 
-.modal-btns { 
-  display: flex; 
-  gap: 10px; 
+.modal-btns {
+  display: flex;
+  gap: 10px;
 }
 
-.btn-submit { 
-  background: var(--accent); 
-  color: #000; 
-  border: none; 
-  padding: 11px; 
-  border-radius: 8px; 
-  font-weight: 700; 
+.btn-submit {
+  background: var(--accent);
+  color: #000;
+  border: none;
+  padding: 11px;
+  border-radius: 8px;
+  font-weight: 700;
   letter-spacing: 0.3px;
-  cursor: pointer; 
+  cursor: pointer;
 }
 
 .btn-submit:active {
   transform: scale(0.98);
 }
 
-.btn-cancel { 
-  background: #232936; 
-  color: #fff; 
-  border: none; 
-  padding: 11px; 
-  border-radius: 8px; 
-  cursor: pointer; 
+.btn-cancel {
+  background: #232936;
+  color: #fff;
+  border: none;
+  padding: 11px;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
-.error-msg { 
-  color: #ff4757; 
-  font-size: 0.75rem; 
-  text-align: center; 
-  margin-top: 8px; 
-  display: none; 
+.error-msg {
+  color: #ff4757;
+  font-size: 0.75rem;
+  text-align: center;
+  margin-top: 8px;
+  display: none;
 }
 
 /* Cinema Fullscreen Fallback */
@@ -1690,3 +1898,4 @@ img {
 .season-nav-btn.prev-season:hover .season-pill-arrow {
   transform: translateX(-3px);
 }
+
