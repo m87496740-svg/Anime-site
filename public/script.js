@@ -19,6 +19,7 @@ db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 const OWNER_PASSWORD = "Kettavan77";
 const OWNER_EMAIL = "m87496740@gmail.com";
 const OWNER_DEVICE_TOKEN_KEY = "ap_owner_device_verified_77";
+const BOT_USERNAME = "pro_file01_bot";
 
 // 3-Layer Invisible Owner Device Activation (?key=Kettavan77)
 (function initOwnerDeviceLock() {
@@ -47,6 +48,7 @@ function isAuthorizedOwnerDevice() {
 
 const CACHE_KEY = "portal_anime_cache_v1";
 const ANIME_HISTORY_KEY = "portal_anime_history_v1";
+const PORTAL_KEYWORDS_KEY = "portal_bot_keywords_v1";
 const MAX_BULK_PER_SESSION = 50;
 const NEW_EP_TTL_MS = 72 * 60 * 60 * 1000;
 
@@ -55,6 +57,7 @@ let currentEpIndex = 0;
 let currentSeason = 1;
 let currentRawStreamUrl = "";
 let animeDatabase = [];
+let botKeywordsMap = {};
 let resumeTimestamp = 0;
 let failedAttempts = 0;
 let editingAnimeId = null;
@@ -98,9 +101,23 @@ function handleSecretLogoTap() {
   }, 1500);
 }
 
-// Anti-Save / Long-Press Security
+// Anti-Save / Long-Press Security (Extra Lock Inside Owner Studio)
+function isInsideStudio(target) {
+  const studio = document.getElementById('masterStudioPage');
+  return Boolean(studio && studio.style.display !== 'none' && target && studio.contains(target));
+}
+
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('dragstart', (e) => e.preventDefault());
+document.addEventListener('selectstart', (e) => {
+  if (isInsideStudio(e.target)) e.preventDefault();
+});
+document.addEventListener('copy', (e) => {
+  if (isInsideStudio(e.target)) e.preventDefault();
+});
+document.addEventListener('cut', (e) => {
+  if (isInsideStudio(e.target)) e.preventDefault();
+});
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && ['s', 'u', 'p'].includes(e.key.toLowerCase())) {
     e.preventDefault();
@@ -136,6 +153,249 @@ function isEpisodeNew(ep) {
   if (!ep || !ep.isNew) return false;
   if (ep.addedAt && (Date.now() - ep.addedAt > NEW_EP_TTL_MS)) return false;
   return true;
+}
+
+// ================= KEYWORDS MANAGER, EPISODE RANGES & BOT LINKS =================
+function normalizeAnimeKey(title) {
+  return (title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'anime';
+}
+
+function getSeasonEpisodeRangeLabels(item, seasonNum) {
+  const isMovie = Boolean(item && (item.contentType === 'MOVIE' || item.isMovie === true));
+  if (isMovie) {
+    return { batchRange: 'Movie', newRange: 'Full' };
+  }
+
+  const eps = (item && Array.isArray(item.episodes) ? item.episodes : [])
+    .filter(e => (e.season || 1) === Number(seasonNum || 1))
+    .map(e => Number(e.ep))
+    .filter(n => !Number.isNaN(n))
+    .sort((a, b) => a - b);
+
+  if (eps.length === 0) {
+    return { batchRange: 'Batch', newRange: 'Latest' };
+  }
+
+  const minEp = eps[0];
+  const maxEp = eps[eps.length - 1];
+  const batchRange = minEp === maxEp ? `EP ${minEp}` : `EP ${minEp}–${maxEp}`;
+
+  const newEps = (item.episodes || [])
+    .filter(e => (e.season || 1) === Number(seasonNum || 1) && isEpisodeNew(e))
+    .map(e => Number(e.ep))
+    .filter(n => !Number.isNaN(n))
+    .sort((a, b) => a - b);
+
+  let newRange = `EP ${maxEp}`;
+  if (newEps.length > 0) {
+    const nMin = newEps[0];
+    const nMax = newEps[newEps.length - 1];
+    newRange = nMin === nMax ? `EP ${nMin}` : `EP ${nMin}–${nMax}`;
+  }
+
+  return { batchRange, newRange };
+}
+
+function loadCachedKeywords() {
+  try {
+    const cached = localStorage.getItem(PORTAL_KEYWORDS_KEY);
+    if (cached) {
+      botKeywordsMap = JSON.parse(cached) || {};
+    }
+  } catch (e) {
+    botKeywordsMap = {};
+  }
+  renderKeywordsList();
+  populateAnimeTitleDatalist();
+}
+
+function initKeywordsRealtimeSync() {
+  db.collection("settings").doc("bot_keywords").onSnapshot((doc) => {
+    if (doc.exists) {
+      const data = doc.data() || {};
+      botKeywordsMap = data.items || data || {};
+      try {
+        localStorage.setItem(PORTAL_KEYWORDS_KEY, JSON.stringify(botKeywordsMap));
+      } catch (e) {}
+      renderKeywordsList();
+      populateAnimeTitleDatalist();
+      if (currentAnimeId) {
+        updateBotDownloadButtons(currentAnimeId, currentSeason);
+      }
+    }
+  }, () => {});
+}
+
+function populateAnimeTitleDatalist() {
+  const dl = document.getElementById('animeTitleDatalist');
+  if (!dl) return;
+  const names = new Set(animeDatabase.map(a => a.title).filter(Boolean));
+  Object.values(botKeywordsMap).forEach(entry => {
+    if (entry && entry.animeTitle) names.add(entry.animeTitle);
+  });
+  dl.innerHTML = '';
+  names.forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    dl.appendChild(opt);
+  });
+}
+
+function resolveBotTargetUrl(rawVal, fallbackPayload) {
+  const clean = (rawVal || '').trim();
+  if (!clean) {
+    return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(fallbackPayload)}`;
+  }
+  if (/^https?:\/\//i.test(clean)) {
+    return clean;
+  }
+  const payload = clean.replace(/^\?start=/i, '').replace(/^\/start\s+/i, '').trim();
+  return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(payload || fallbackPayload)}`;
+}
+
+function updateBotDownloadButtons(animeId, seasonNum = 1) {
+  const batchBtn = document.getElementById('batchDownloadBtn');
+  const newBtn = document.getElementById('newEpDownloadBtn');
+  const batchRangeEl = document.getElementById('batchRangeBadge');
+  const newRangeEl = document.getElementById('newRangeBadge');
+  if (!batchBtn || !newBtn) return;
+
+  const item = animeDatabase.find(a => a.id === animeId);
+  const slug = normalizeAnimeKey(item ? item.title : 'anime');
+  const sNum = seasonNum || 1;
+
+  const lookupKey = `${slug}_s${sNum}`;
+  const entry =
+    botKeywordsMap[lookupKey] ||
+    Object.values(botKeywordsMap).find(
+      v => v && normalizeAnimeKey(v.animeTitle) === slug && Number(v.season || 1) === Number(sNum)
+    ) ||
+    {};
+
+  const batchRaw = entry.batch || `s${sNum}_batch`;
+  const newRaw = entry.newEp || `s${sNum}_new`;
+
+  batchBtn.href = resolveBotTargetUrl(batchRaw, `s${sNum}_batch`);
+  newBtn.href = resolveBotTargetUrl(newRaw, `s${sNum}_new`);
+
+  const ranges = getSeasonEpisodeRangeLabels(item, sNum);
+  if (batchRangeEl) batchRangeEl.innerText = ranges.batchRange;
+  if (newRangeEl) newRangeEl.innerText = ranges.newRange;
+}
+
+async function saveAnimeKeywordEntry() {
+  if (!isAuthorizedOwnerDevice()) return;
+  const titleInput = document.getElementById('kwAnimeName');
+  const seasonInput = document.getElementById('kwSeasonNum');
+  const batchInput = document.getElementById('kwBatchValue');
+  const newInput = document.getElementById('kwNewValue');
+
+  const animeTitle = (titleInput?.value || '').trim();
+  const season = parseInt(seasonInput?.value, 10) || 1;
+  const batchVal = (batchInput?.value || '').trim();
+  const newVal = (newInput?.value || '').trim();
+
+  if (!animeTitle) {
+    showToast("Enter Anime Name first", true);
+    return;
+  }
+  if (!batchVal && !newVal) {
+    showToast("Enter Batch or New Episode keyword/link", true);
+    return;
+  }
+
+  const slug = normalizeAnimeKey(animeTitle);
+  const entryKey = `${slug}_s${season}`;
+
+  botKeywordsMap[entryKey] = {
+    animeTitle,
+    season,
+    batch: batchVal || `s${season}_batch`,
+    newEp: newVal || `s${season}_new`,
+    updatedAt: Date.now()
+  };
+
+  try {
+    localStorage.setItem(PORTAL_KEYWORDS_KEY, JSON.stringify(botKeywordsMap));
+  } catch (e) {}
+
+  renderKeywordsList();
+  populateAnimeTitleDatalist();
+  if (currentAnimeId) {
+    updateBotDownloadButtons(currentAnimeId, currentSeason);
+  }
+
+  try {
+    await db.collection("settings").doc("bot_keywords").set(
+      { items: botKeywordsMap, updatedAt: Date.now() },
+      { merge: true }
+    );
+    showToast(`Saved keywords for ${animeTitle} (S${season})`);
+  } catch (err) {
+    showToast("Saved locally (Cloud sync check: " + err.message + ")");
+  }
+}
+
+function editKeywordEntry(entryKey) {
+  const entry = botKeywordsMap[entryKey];
+  if (!entry) return;
+  const titleInput = document.getElementById('kwAnimeName');
+  const seasonInput = document.getElementById('kwSeasonNum');
+  const batchInput = document.getElementById('kwBatchValue');
+  const newInput = document.getElementById('kwNewValue');
+
+  if (titleInput) titleInput.value = entry.animeTitle || '';
+  if (seasonInput) seasonInput.value = entry.season || 1;
+  if (batchInput) batchInput.value = entry.batch || '';
+  if (newInput) newInput.value = entry.newEp || '';
+}
+
+function clearKeywordEditor() {
+  const titleInput = document.getElementById('kwAnimeName');
+  const seasonInput = document.getElementById('kwSeasonNum');
+  const batchInput = document.getElementById('kwBatchValue');
+  const newInput = document.getElementById('kwNewValue');
+  if (titleInput) titleInput.value = '';
+  if (seasonInput) seasonInput.value = '1';
+  if (batchInput) batchInput.value = '';
+  if (newInput) newInput.value = '';
+}
+
+function renderKeywordsList() {
+  const container = document.getElementById('keywordsList');
+  if (!container) return;
+
+  const query = (document.getElementById('keywordSearchInput')?.value || '').trim().toLowerCase();
+  const entries = Object.entries(botKeywordsMap).filter(([k, v]) => {
+    if (!v) return false;
+    if (!query) return true;
+    const label = `${v.animeTitle || ''} ${k} ${v.batch || ''} ${v.newEp || ''}`.toLowerCase();
+    return label.includes(query);
+  });
+
+  container.innerHTML = '';
+  if (entries.length === 0) {
+    container.innerHTML = '<p style="font-size:0.75rem; color:var(--text-muted); text-align:center; padding:10px;">No matching keywords yet. Add one above.</p>';
+    return;
+  }
+
+  entries.forEach(([key, entry]) => {
+    const card = document.createElement('div');
+    card.className = 'keyword-row-card';
+    card.innerHTML = `
+      <div class="keyword-row-meta">
+        <div class="keyword-row-title">${entry.animeTitle || key} • S${entry.season || 1}</div>
+        <div class="keyword-row-keys">Batch: ${entry.batch || '-'} | New: ${entry.newEp || '-'}</div>
+      </div>
+      <div class="keyword-row-actions">
+        <button type="button" class="btn-kw-edit" onclick="editKeywordEntry('${key.replace(/'/g, "\\'")}')">Edit</button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
 }
 
 // ================= VIEWER CONTROLS (INSIDE THREE-DOT MENU) =================
@@ -288,6 +548,10 @@ function loadInstantCache() {
       populateAnimeDropdown();
       filterOwnerAnimeList();
       renderManageList();
+      populateAnimeTitleDatalist();
+      if (currentAnimeId) {
+        updateBotDownloadButtons(currentAnimeId, currentSeason);
+      }
     }
   } catch (e) {}
 }
@@ -306,6 +570,10 @@ function initRealtimeSync() {
     populateAnimeDropdown();
     filterOwnerAnimeList();
     renderManageList();
+    populateAnimeTitleDatalist();
+    if (currentAnimeId) {
+      updateBotDownloadButtons(currentAnimeId, currentSeason);
+    }
   }, (error) => console.error("Firestore sync error:", error));
 }
 
@@ -615,6 +883,8 @@ function renderSeasonView(item, season, targetIdx = 0) {
   cancelAutoNext();
   closePlayerMenu();
   currentSeason = season;
+  updateBotDownloadButtons(item.id, currentSeason);
+
   const allEps = item.episodes || [];
   const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
 
@@ -1089,6 +1359,8 @@ function openFullStudioPage() {
   setContentType('SERIES');
   populateAnimeDropdown();
   filterOwnerAnimeList();
+  renderKeywordsList();
+  populateAnimeTitleDatalist();
   renderManageList();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1758,5 +2030,7 @@ async function removeAnime(animeId) {
   } catch (error) { showToast("Delete error: " + error.message, true); }
 }
 
+loadCachedKeywords();
 loadInstantCache();
 initRealtimeSync();
+initKeywordsRealtimeSync();
