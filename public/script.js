@@ -49,8 +49,11 @@ function isAuthorizedOwnerDevice() {
 const CACHE_KEY = "portal_anime_cache_v1";
 const ANIME_HISTORY_KEY = "portal_anime_history_v1";
 const PORTAL_KEYWORDS_KEY = "portal_bot_keywords_v1";
+const PORTAL_ALERTS_KEY = "portal_owner_alerts_v1";
 const MAX_BULK_PER_SESSION = 50;
 const NEW_EP_TTL_MS = 72 * 60 * 60 * 1000;
+const LINK_EXPIRY_WARN_DAYS = 60;
+const LINK_EXPIRY_WARN_MS = LINK_EXPIRY_WARN_DAYS * 24 * 60 * 60 * 1000;
 
 let currentAnimeId = null;
 let currentEpIndex = 0;
@@ -58,6 +61,8 @@ let currentSeason = 1;
 let currentRawStreamUrl = "";
 let animeDatabase = [];
 let botKeywordsMap = {};
+let ownerAlertsList = [];
+let isMessagesTabOpen = false;
 let resumeTimestamp = 0;
 let failedAttempts = 0;
 let editingAnimeId = null;
@@ -155,6 +160,241 @@ function isEpisodeNew(ep) {
   return true;
 }
 
+// Helper: Check if a Keyword Link entry is old / needs expiry check
+function isKeywordLinkStale(entry) {
+  if (!entry) return false;
+  if (entry.reportedBroken) return true;
+  if (entry.updatedAt && (Date.now() - entry.updatedAt > LINK_EXPIRY_WARN_MS)) return true;
+  return false;
+}
+
+// ================= OWNER MESSAGES / ALERTS TAB (PER-MESSAGE TICK) =================
+function saveAlertsCache() {
+  try {
+    localStorage.setItem(PORTAL_ALERTS_KEY, JSON.stringify(ownerAlertsList));
+  } catch (e) {}
+}
+
+function loadCachedAlerts() {
+  try {
+    const raw = localStorage.getItem(PORTAL_ALERTS_KEY);
+    if (raw) {
+      ownerAlertsList = JSON.parse(raw) || [];
+    }
+  } catch (e) {
+    ownerAlertsList = [];
+  }
+  renderOwnerMessagesUI();
+}
+
+function syncStaleLinkAlerts() {
+  let changed = false;
+  Object.entries(botKeywordsMap).forEach(([key, entry]) => {
+    if (!entry || !entry.updatedAt) return;
+    if (Date.now() - entry.updatedAt > LINK_EXPIRY_WARN_MS) {
+      const alertId = `stale_${key}`;
+      if (!ownerAlertsList.some(m => m.id === alertId)) {
+        ownerAlertsList.unshift({
+          id: alertId,
+          type: 'EXPIRY_WARNING',
+          title: `${entry.animeTitle || key} • S${entry.season || 1}`,
+          detail: `Link saved over ${LINK_EXPIRY_WARN_DAYS} days ago — check if GP Earn link is still active.`,
+          keywordKey: key,
+          read: false,
+          createdAt: Date.now()
+        });
+        changed = true;
+      }
+    }
+  });
+  if (changed) {
+    saveAlertsCache();
+    renderOwnerMessagesUI();
+  }
+}
+
+function initAlertsRealtimeSync() {
+  db.collection("settings").doc("owner_alerts").onSnapshot((doc) => {
+    if (doc.exists) {
+      const data = doc.data() || {};
+      const cloudList = Array.isArray(data.messages) ? data.messages : [];
+      const mergedMap = new Map();
+      cloudList.forEach(m => { if (m && m.id) mergedMap.set(m.id, m); });
+      ownerAlertsList.forEach(m => {
+        if (m && m.id && !mergedMap.has(m.id)) mergedMap.set(m.id, m);
+      });
+      ownerAlertsList = Array.from(mergedMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      saveAlertsCache();
+      renderOwnerMessagesUI();
+    }
+  }, () => {});
+}
+
+async function persistAlertsToCloud() {
+  saveAlertsCache();
+  try {
+    await db.collection("settings").doc("owner_alerts").set(
+      { messages: ownerAlertsList, updatedAt: Date.now() },
+      { merge: true }
+    );
+  } catch (e) {}
+}
+
+async function reportBrokenBotLink() {
+  const item = animeDatabase.find(a => a.id === currentAnimeId);
+  const animeTitle = item ? item.title : 'Unknown Anime';
+  const slug = normalizeAnimeKey(animeTitle);
+  const keywordKey = `${slug}_s${currentSeason || 1}`;
+  const entry = botKeywordsMap[keywordKey];
+  const sampleLink = (entry && (entry.batch || entry.newEp)) || 'Bot / GP Link';
+
+  const newMsg = {
+    id: `report_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    type: 'USER_REPORT',
+    title: `${animeTitle} • S${currentSeason || 1}`,
+    detail: `Reported link issue on "${sampleLink}".`,
+    keywordKey,
+    read: false,
+    createdAt: Date.now()
+  };
+
+  ownerAlertsList.unshift(newMsg);
+  await persistAlertsToCloud();
+  renderOwnerMessagesUI();
+  showToast("Link issue reported to Owner Studio");
+}
+
+function openOwnerMessagesTab() {
+  isMessagesTabOpen = true;
+  const tabEl = document.getElementById('ownerMessagesTab');
+  const mainSections = document.getElementById('studioMainSections');
+  if (tabEl) tabEl.style.display = 'flex';
+  if (mainSections) mainSections.style.display = 'none';
+  renderOwnerMessagesUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeOwnerMessagesTab() {
+  isMessagesTabOpen = false;
+  const tabEl = document.getElementById('ownerMessagesTab');
+  const mainSections = document.getElementById('studioMainSections');
+  if (tabEl) tabEl.style.display = 'none';
+  if (mainSections) mainSections.style.display = 'flex';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function markSingleMessageRead(msgId) {
+  let updated = false;
+  ownerAlertsList = ownerAlertsList.map(m => {
+    if (m.id === msgId && !m.read) {
+      updated = true;
+      return { ...m, read: true };
+    }
+    return m;
+  });
+  if (updated) {
+    await persistAlertsToCloud();
+    renderOwnerMessagesUI();
+    showToast("Message marked as read");
+  }
+}
+
+async function deleteSingleMessage(msgId) {
+  ownerAlertsList = ownerAlertsList.filter(m => m.id !== msgId);
+  await persistAlertsToCloud();
+  renderOwnerMessagesUI();
+  showToast("Message removed");
+}
+
+function jumpToKeywordFromAlert(keywordKey) {
+  closeOwnerMessagesTab();
+  if (keywordKey && botKeywordsMap[keywordKey]) {
+    editKeywordEntry(keywordKey);
+  } else {
+    const card = document.getElementById('keywordsManagerCard');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function renderOwnerMessagesUI() {
+  const badgeEl = document.getElementById('studioUnreadBadge');
+  const listEl = document.getElementById('ownerMessagesList');
+  const statusEl = document.getElementById('messagesTabStatus');
+
+  const unreadCount = ownerAlertsList.filter(m => !m.read).length;
+
+  // Red symbol stays until EVERY message is ticked/read (unreadCount === 0)
+  if (badgeEl) {
+    if (unreadCount > 0) {
+      badgeEl.style.display = 'inline-flex';
+      badgeEl.innerText = unreadCount > 99 ? '99+' : String(unreadCount);
+    } else {
+      badgeEl.style.display = 'none';
+      badgeEl.innerText = '0';
+    }
+  }
+
+  if (statusEl) {
+    statusEl.innerText = unreadCount > 0 ? `${unreadCount} unread` : 'All messages read';
+  }
+
+  if (!listEl) return;
+  listEl.innerHTML = '';
+
+  if (ownerAlertsList.length === 0) {
+    listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:16px;">No link expiry or broken link messages yet.</p>';
+    return;
+  }
+
+  ownerAlertsList.forEach(msg => {
+    const isUnread = !msg.read;
+    const card = document.createElement('div');
+    card.className = `owner-msg-card ${isUnread ? 'unread' : ''}`;
+
+    const timeStr = msg.createdAt ? new Date(msg.createdAt).toLocaleDateString() : '';
+    const statusBadge = isUnread
+      ? '<span class="owner-msg-badge-unread">UNREAD</span>'
+      : '<span class="owner-msg-badge-read">READ</span>';
+
+    card.innerHTML = `
+      <div class="owner-msg-top">
+        <span class="owner-msg-title">${msg.title || 'Link Alert'} ${timeStr ? `<small style="color:var(--text-muted); font-weight:500;">• ${timeStr}</small>` : ''}</span>
+        ${statusBadge}
+      </div>
+      <div class="owner-msg-body">${msg.detail || ''}</div>
+    `;
+
+    const actions = document.createElement('div');
+    actions.className = 'owner-msg-actions';
+
+    if (msg.keywordKey) {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn-kw-edit';
+      editBtn.innerText = 'Edit Link';
+      editBtn.onclick = () => jumpToKeywordFromAlert(msg.keywordKey);
+      actions.appendChild(editBtn);
+    }
+
+    const tickBtn = document.createElement('button');
+    tickBtn.type = 'button';
+    tickBtn.className = `btn-msg-tick ${!isUnread ? 'is-read' : ''}`;
+    tickBtn.innerText = !isUnread ? '✓ Read' : '✓ Tick Read';
+    tickBtn.onclick = () => markSingleMessageRead(msg.id);
+    actions.appendChild(tickBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-delete';
+    delBtn.innerText = '✕';
+    delBtn.onclick = () => deleteSingleMessage(msg.id);
+    actions.appendChild(delBtn);
+
+    card.appendChild(actions);
+    listEl.appendChild(card);
+  });
+}
+
 // ================= KEYWORDS MANAGER, EPISODE RANGES & BOT LINKS =================
 function normalizeAnimeKey(title) {
   return (title || '')
@@ -210,6 +450,7 @@ function loadCachedKeywords() {
   }
   renderKeywordsList();
   populateAnimeTitleDatalist();
+  syncStaleLinkAlerts();
 }
 
 function initKeywordsRealtimeSync() {
@@ -222,6 +463,7 @@ function initKeywordsRealtimeSync() {
       } catch (e) {}
       renderKeywordsList();
       populateAnimeTitleDatalist();
+      syncStaleLinkAlerts();
       if (currentAnimeId) {
         updateBotDownloadButtons(currentAnimeId, currentSeason);
       }
@@ -423,10 +665,13 @@ function renderKeywordsList() {
     const card = document.createElement('div');
     card.className = 'keyword-row-card';
 
+    const showYellowTag = isKeywordLinkStale(entry);
+    const yellowTagHtml = showYellowTag ? '<span class="keyword-expiry-tag">EXPIRY CHECK</span>' : '';
+
     const metaDiv = document.createElement('div');
     metaDiv.className = 'keyword-row-meta';
     metaDiv.innerHTML = `
-      <div class="keyword-row-title">${entry.animeTitle || key} • S${entry.season || 1}</div>
+      <div class="keyword-row-title">${entry.animeTitle || key} • S${entry.season || 1}${yellowTagHtml}</div>
       <div class="keyword-row-keys">Batch: ${entry.batch || '-'} | New: ${entry.newEp || '-'}</div>
     `;
 
@@ -509,7 +754,6 @@ function toggleScreenLock() {
   showToast(isScreenLocked ? 'Screen Locked' : 'Screen Unlocked');
 }
 
-// External / Direct Audio Fallback for Dolby / EAC3 / MKV Episodes
 function openExternalAudioFallback() {
   closePlayerMenu();
   if (!currentRawStreamUrl) {
@@ -600,7 +844,6 @@ function renderContinueWatching() {
   });
 }
 
-// Instant Zero-Bandwidth Home Page Boot
 function loadInstantCache() {
   try {
     const cached = localStorage.getItem(CACHE_KEY);
@@ -619,7 +862,6 @@ function loadInstantCache() {
   } catch (e) {}
 }
 
-// Realtime Firestore Sync
 function initRealtimeSync() {
   db.collection("animes").onSnapshot((snapshot) => {
     const freshList = [];
@@ -705,7 +947,6 @@ function getCardBadgeLabel(item) {
   return `${eps.length} ${eps.length === 1 ? 'EP' : 'EPS'}`;
 }
 
-// Render Public Anime Grid
 function renderAnimeGrid(list) {
   const grid = document.getElementById('animeGrid');
   if (!grid) return;
@@ -754,7 +995,6 @@ function renderAnimeGrid(list) {
   grid.appendChild(fragment);
 }
 
-// Render More To Watch Recommendations inside Player
 function renderPlayerRecommendations(currentId, isMovieContext) {
   const section = document.getElementById('playerRecSection');
   const row = document.getElementById('playerRecRow');
@@ -797,7 +1037,6 @@ function renderPlayerRecommendations(currentId, isMovieContext) {
   });
 }
 
-// Mobile Back Button Navigation
 function pushViewState(viewName) {
   if (!history.state || history.state.view !== viewName) {
     history.pushState({ view: viewName }, '', `#${viewName}`);
@@ -1269,7 +1508,6 @@ function mountStream(ep, isMovieMode = false) {
   triggerInstantPlay();
 }
 
-// Container Fullscreen (Keeps Top 4 Controls & Three-Dot Menu Visible in Fullscreen)
 function toggleFullScreen() {
   closePlayerMenu();
   const viewport = document.getElementById('viewport');
@@ -1306,7 +1544,6 @@ function enableCinemaMode(box) {
 }
 
 // ================= OWNER STUDIO: MOVIE MODE & OUTLINED BOX TAG =================
-
 function setContentType(type) {
   selectedContentType = type;
   const seriesBtn = document.getElementById('typeSeriesBtn');
@@ -1417,6 +1654,7 @@ function openFullStudioPage() {
 
   const studioPage = document.getElementById('masterStudioPage');
   studioPage.style.display = 'flex';
+  closeOwnerMessagesTab();
 
   setUploadMode('BULK');
   setContentType('SERIES');
@@ -1424,6 +1662,7 @@ function openFullStudioPage() {
   filterOwnerAnimeList();
   renderKeywordsList();
   populateAnimeTitleDatalist();
+  renderOwnerMessagesUI();
   renderManageList();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1431,6 +1670,7 @@ function openFullStudioPage() {
 async function closeFullStudioUI() {
   const studioPage = document.getElementById('masterStudioPage');
   if (studioPage) studioPage.style.display = 'none';
+  closeOwnerMessagesTab();
   document.getElementById('mainBrowseView').style.display = 'block';
   resetFormState();
   try { await auth.signOut(); } catch (e) {}
@@ -2093,7 +2333,9 @@ async function removeAnime(animeId) {
   } catch (error) { showToast("Delete error: " + error.message, true); }
 }
 
+loadCachedAlerts();
 loadCachedKeywords();
 loadInstantCache();
 initRealtimeSync();
 initKeywordsRealtimeSync();
+initAlertsRealtimeSync();
