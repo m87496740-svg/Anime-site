@@ -1898,4 +1898,197 @@ img {
 .season-nav-btn.prev-season:hover .season-pill-arrow {
   transform: translateX(-3px);
 }
+/* Owner Studio Messages Button, Red Unread Badge, Yellow Expiry Tag & Full Messages Tab */
+.studio-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-msg-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 71, 87, 0.12);
+  color: #ff9aa2;
+  border: 1px solid rgba(255, 71, 87, 0.45);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.studio-msg-btn:active {
+  transform: scale(0.96);
+}
+
+.studio-unread-dot {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ff2e4c;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 10px rgba(255, 46, 76, 0.85);
+}
+
+.studio-messages-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.studio-main-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.messages-tab-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.messages-tab-status {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.owner-messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.owner-msg-card {
+  background: #090a0f;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.owner-msg-card.unread {
+  border-color: rgba(255, 71, 87, 0.65);
+  box-shadow: 0 0 14px rgba(255, 71, 87, 0.14);
+}
+
+.owner-msg-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.owner-msg-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.owner-msg-badge-unread {
+  background: #ff2e4c;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.owner-msg-badge-read {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.owner-msg-body {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.owner-msg-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-msg-tick {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-msg-tick.is-read {
+  opacity: 0.55;
+}
+
+.keyword-expiry-tag {
+  display: inline-block;
+  margin-left: 6px;
+  background: rgba(250, 204, 21, 0.16);
+  color: #facc15;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  vertical-align: middle;
+  text-transform: uppercase;
+}
+
+.bot-dl-footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.bot-dl-footer-row .bot-dl-tip {
+  margin-bottom: 0;
+  flex: 1;
+}
+
+.btn-report-link {
+  background: rgba(250, 204, 21, 0.1);
+  color: #facc15;
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 
