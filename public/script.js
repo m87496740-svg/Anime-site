@@ -342,15 +342,52 @@ async function saveAnimeKeywordEntry() {
 function editKeywordEntry(entryKey) {
   const entry = botKeywordsMap[entryKey];
   if (!entry) return;
+
   const titleInput = document.getElementById('kwAnimeName');
   const seasonInput = document.getElementById('kwSeasonNum');
   const batchInput = document.getElementById('kwBatchValue');
   const newInput = document.getElementById('kwNewValue');
+  const editorBox = document.querySelector('.keyword-editor-box');
 
   if (titleInput) titleInput.value = entry.animeTitle || '';
   if (seasonInput) seasonInput.value = entry.season || 1;
   if (batchInput) batchInput.value = entry.batch || '';
   if (newInput) newInput.value = entry.newEp || '';
+
+  if (editorBox) {
+    editorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  if (titleInput) {
+    setTimeout(() => titleInput.focus(), 120);
+  }
+  showToast(`Editing ${entry.animeTitle || entryKey} (S${entry.season || 1})`);
+}
+
+async function deleteKeywordEntry(entryKey) {
+  if (!isAuthorizedOwnerDevice()) return;
+  if (!botKeywordsMap[entryKey]) return;
+  if (!confirm("Delete this keyword entry?")) return;
+
+  delete botKeywordsMap[entryKey];
+  try {
+    localStorage.setItem(PORTAL_KEYWORDS_KEY, JSON.stringify(botKeywordsMap));
+  } catch (e) {}
+
+  renderKeywordsList();
+  populateAnimeTitleDatalist();
+  if (currentAnimeId) {
+    updateBotDownloadButtons(currentAnimeId, currentSeason);
+  }
+
+  try {
+    await db.collection("settings").doc("bot_keywords").set(
+      { items: botKeywordsMap, updatedAt: Date.now() },
+      { merge: true }
+    );
+    showToast("Keyword entry deleted", true);
+  } catch (err) {
+    showToast("Deleted locally", true);
+  }
 }
 
 function clearKeywordEditor() {
@@ -385,15 +422,41 @@ function renderKeywordsList() {
   entries.forEach(([key, entry]) => {
     const card = document.createElement('div');
     card.className = 'keyword-row-card';
-    card.innerHTML = `
-      <div class="keyword-row-meta">
-        <div class="keyword-row-title">${entry.animeTitle || key} • S${entry.season || 1}</div>
-        <div class="keyword-row-keys">Batch: ${entry.batch || '-'} | New: ${entry.newEp || '-'}</div>
-      </div>
-      <div class="keyword-row-actions">
-        <button type="button" class="btn-kw-edit" onclick="editKeywordEntry('${key.replace(/'/g, "\\'")}')">Edit</button>
-      </div>
+
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'keyword-row-meta';
+    metaDiv.innerHTML = `
+      <div class="keyword-row-title">${entry.animeTitle || key} • S${entry.season || 1}</div>
+      <div class="keyword-row-keys">Batch: ${entry.batch || '-'} | New: ${entry.newEp || '-'}</div>
     `;
+
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'keyword-row-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn-kw-edit';
+    editBtn.innerText = 'Edit';
+    editBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      editKeywordEntry(key);
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-delete';
+    delBtn.innerText = '✕';
+    delBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      deleteKeywordEntry(key);
+    });
+
+    actionsDiv.appendChild(editBtn);
+    actionsDiv.appendChild(delBtn);
+    card.appendChild(metaDiv);
+    card.appendChild(actionsDiv);
     container.appendChild(card);
   });
 }
