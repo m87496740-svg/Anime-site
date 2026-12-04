@@ -165,7 +165,10 @@
             <small id="newRangeBadge">Latest</small>
           </a>
         </div>
-        <p class="bot-dl-tip">Tip: Complete verification to open @pro_file01_bot and get your file. Ignore fake download buttons or ads.</p>
+        <div class="bot-dl-footer-row">
+          <p class="bot-dl-tip">Tip: Complete verification to open @pro_file01_bot and get your file. Ignore fake download buttons or ads.</p>
+          <button type="button" class="btn-report-link" onclick="reportBrokenBotLink()">⚠ Link Expired?</button>
+        </div>
 
         <div class="episodes-section-head" id="episodesSectionHead">
           <span>EPISODES</span>
@@ -230,160 +233,189 @@
         <button type="button" class="btn-back-catalog" style="margin-bottom: 0;" onclick="handleUiBack()">
           <span>←</span> Exit Studio
         </button>
-        <span class="studio-badge">OWNER STUDIO</span>
+
+        <div class="studio-top-right">
+          <button type="button" class="studio-msg-btn" id="studioMessagesBtn" onclick="openOwnerMessagesTab()">
+            <span>Messages</span>
+            <span class="studio-unread-dot" id="studioUnreadBadge" style="display: none;">0</span>
+          </button>
+          <span class="studio-badge">OWNER STUDIO</span>
+        </div>
       </div>
 
-      <!-- 1. Episode & Content Manager Card -->
-      <div class="studio-card">
-        <div class="studio-card-title-row">
-          <h3 class="studio-section-title">EPISODES & CONTENT</h3>
-          <span class="studio-hint">Search • Bulk / Single</span>
+      <!-- Full-Tab Messages Inbox inside Owner Studio -->
+      <div class="studio-messages-tab" id="ownerMessagesTab" style="display: none;">
+        <div class="studio-card">
+          <div class="messages-tab-header">
+            <button type="button" class="btn-back-catalog" style="margin-bottom: 0;" onclick="closeOwnerMessagesTab()">
+              <span>←</span> Back to Studio
+            </button>
+            <span class="messages-tab-status" id="messagesTabStatus">All caught up</span>
+          </div>
+
+          <div class="studio-card-title-row">
+            <h3 class="studio-section-title">LINK ALERTS & REPORTS</h3>
+            <span class="studio-hint">Tick ✓ per message • Clears red dot when all read</span>
+          </div>
+
+          <div id="ownerMessagesList" class="owner-messages-list"></div>
         </div>
+      </div>
 
-        <input type="text" id="ownerAnimeSearch" class="search-input studio-search-pad" placeholder="Search anime or movie to manage episodes..." oninput="filterOwnerAnimeList()">
-        <div id="ownerSearchResults" class="owner-search-results"></div>
-
-        <div class="upload-mode-tabs" id="uploadModeTabs">
-          <button type="button" id="modeBulkBtn" class="mode-tab-btn active" onclick="setUploadMode('BULK')">BULK IMPORT (MAX 50)</button>
-          <button type="button" id="modeSingleBtn" class="mode-tab-btn" onclick="setUploadMode('SINGLE')">SINGLE EPISODE</button>
-        </div>
-
-        <form class="upload-section" onsubmit="event.preventDefault(); submitNewContent();">
-          <div class="form-group">
-            <label>Selected Mode / Title</label>
-            <select id="animeSelectDropdown" onchange="handleAnimeDropdownChange()">
-              <option value="NEW">+ Add New Anime / Movie</option>
-            </select>
+      <!-- Main Studio Sections Wrapper -->
+      <div class="studio-main-sections" id="studioMainSections">
+        <!-- 1. Episode & Content Manager Card -->
+        <div class="studio-card">
+          <div class="studio-card-title-row">
+            <h3 class="studio-section-title">EPISODES & CONTENT</h3>
+            <span class="studio-hint">Search • Bulk / Single</span>
           </div>
 
-          <div class="form-group" id="titleInputGroup">
-            <label id="titleInputLabel">Title (Anime / Movie Name)</label>
-            <input type="text" id="upTitle" placeholder="e.g. Demon Slayer: Infinity Castle">
+          <input type="text" id="ownerAnimeSearch" class="search-input studio-search-pad" placeholder="Search anime or movie to manage episodes..." oninput="filterOwnerAnimeList()">
+          <div id="ownerSearchResults" class="owner-search-results"></div>
+
+          <div class="upload-mode-tabs" id="uploadModeTabs">
+            <button type="button" id="modeBulkBtn" class="mode-tab-btn active" onclick="setUploadMode('BULK')">BULK IMPORT (MAX 50)</button>
+            <button type="button" id="modeSingleBtn" class="mode-tab-btn" onclick="setUploadMode('SINGLE')">SINGLE EPISODE</button>
           </div>
 
-          <div class="form-group" id="posterInputGroup">
-            <label>Poster Image URL</label>
-            <input type="text" id="upPoster" placeholder="https://img.anime-portal.xyz/uploads/poster.jpg">
-          </div>
-
-          <div class="form-group" id="genreInputGroup">
-            <label>Genre</label>
-            <input type="text" id="upGenre" placeholder="Action, Fantasy">
-          </div>
-
-          <!-- Content Type: Series vs Movie + Outlined Box Color Picker -->
-          <div class="form-group" id="contentTypeGroup">
-            <label>Content Category</label>
-            <div class="type-selector-row">
-              <button type="button" id="typeSeriesBtn" class="type-pill active" onclick="setContentType('SERIES')">ANIME SERIES</button>
-              <button type="button" id="typeMovieBtn" class="type-pill" onclick="setContentType('MOVIE')">FULL MOVIE</button>
+          <form class="upload-section" onsubmit="event.preventDefault(); submitNewContent();">
+            <div class="form-group">
+              <label>Selected Mode / Title</label>
+              <select id="animeSelectDropdown" onchange="handleAnimeDropdownChange()">
+                <option value="NEW">+ Add New Anime / Movie</option>
+              </select>
             </div>
 
-            <div id="movieColorConfig" class="movie-color-box" style="display: none;">
-              <div class="movie-color-header">
-                <span>Top-Right MOVIE Box & Border Color:</span>
-                <span id="movieBadgePreview" class="movie-badge-live" style="color: #f59e0b; border-color: #f59e0b;">MOVIE</span>
+            <div class="form-group" id="titleInputGroup">
+              <label id="titleInputLabel">Title (Anime / Movie Name)</label>
+              <input type="text" id="upTitle" placeholder="e.g. Demon Slayer: Infinity Castle">
+            </div>
+
+            <div class="form-group" id="posterInputGroup">
+              <label>Poster Image URL</label>
+              <input type="text" id="upPoster" placeholder="https://img.anime-portal.xyz/uploads/poster.jpg">
+            </div>
+
+            <div class="form-group" id="genreInputGroup">
+              <label>Genre</label>
+              <input type="text" id="upGenre" placeholder="Action, Fantasy">
+            </div>
+
+            <!-- Content Type: Series vs Movie + Outlined Box Color Picker -->
+            <div class="form-group" id="contentTypeGroup">
+              <label>Content Category</label>
+              <div class="type-selector-row">
+                <button type="button" id="typeSeriesBtn" class="type-pill active" onclick="setContentType('SERIES')">ANIME SERIES</button>
+                <button type="button" id="typeMovieBtn" class="type-pill" onclick="setContentType('MOVIE')">FULL MOVIE</button>
               </div>
-              <div class="color-swatches-row">
-                <button type="button" class="color-swatch" style="background: #f59e0b;" onclick="pickMovieColor('#f59e0b')" title="Gold"></button>
-                <button type="button" class="color-swatch" style="background: #ef4444;" onclick="pickMovieColor('#ef4444')" title="Crimson Red"></button>
-                <button type="button" class="color-swatch" style="background: #a855f7;" onclick="pickMovieColor('#a855f7')" title="Royal Purple"></button>
-                <button type="button" class="color-swatch" style="background: #ec4899;" onclick="pickMovieColor('#ec4899')" title="Neon Pink"></button>
-                <button type="button" class="color-swatch" style="background: #10b981;" onclick="pickMovieColor('#10b981')" title="Emerald Green"></button>
-                <button type="button" class="color-swatch" style="background: #00f2fe;" onclick="pickMovieColor('#00f2fe')" title="Cyber Cyan"></button>
-                <label class="custom-color-wheel" title="Custom Color Picker">
-                  <span>+</span>
-                  <input type="color" id="upMovieColor" value="#f59e0b" oninput="pickMovieColor(this.value)">
-                </label>
+
+              <div id="movieColorConfig" class="movie-color-box" style="display: none;">
+                <div class="movie-color-header">
+                  <span>Top-Right MOVIE Box & Border Color:</span>
+                  <span id="movieBadgePreview" class="movie-badge-live" style="color: #f59e0b; border-color: #f59e0b;">MOVIE</span>
+                </div>
+                <div class="color-swatches-row">
+                  <button type="button" class="color-swatch" style="background: #f59e0b;" onclick="pickMovieColor('#f59e0b')" title="Gold"></button>
+                  <button type="button" class="color-swatch" style="background: #ef4444;" onclick="pickMovieColor('#ef4444')" title="Crimson Red"></button>
+                  <button type="button" class="color-swatch" style="background: #a855f7;" onclick="pickMovieColor('#a855f7')" title="Royal Purple"></button>
+                  <button type="button" class="color-swatch" style="background: #ec4899;" onclick="pickMovieColor('#ec4899')" title="Neon Pink"></button>
+                  <button type="button" class="color-swatch" style="background: #10b981;" onclick="pickMovieColor('#10b981')" title="Emerald Green"></button>
+                  <button type="button" class="color-swatch" style="background: #00f2fe;" onclick="pickMovieColor('#00f2fe')" title="Cyber Cyan"></button>
+                  <label class="custom-color-wheel" title="Custom Color Picker">
+                    <span>+</span>
+                    <input type="color" id="upMovieColor" value="#f59e0b" oninput="pickMovieColor(this.value)">
+                  </label>
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- Season & Episode Row -->
-          <div class="studio-row-2" id="seasonEpRow">
-            <div class="form-group" id="seasonInputGroup">
-              <label>Season Number</label>
-              <input type="number" id="upSeasonNum" value="1" min="1" oninput="handleAnimeDropdownChange(); updateBulkPreview();">
+            <!-- Season & Episode Row -->
+            <div class="studio-row-2" id="seasonEpRow">
+              <div class="form-group" id="seasonInputGroup">
+                <label>Season Number</label>
+                <input type="number" id="upSeasonNum" value="1" min="1" oninput="handleAnimeDropdownChange(); updateBulkPreview();">
+              </div>
+
+              <div class="form-group" id="epNumInputGroup">
+                <label id="epNumLabel">Start From Episode</label>
+                <input type="number" id="upEpNum" value="1" min="1" oninput="updateBulkPreview();">
+              </div>
             </div>
 
-            <div class="form-group" id="epNumInputGroup">
-              <label id="epNumLabel">Start From Episode</label>
-              <input type="number" id="upEpNum" value="1" min="1" oninput="updateBulkPreview();">
+            <!-- Single Episode / Movie Stream URL Box -->
+            <div class="form-group" id="streamUrlInputGroup" style="display: none;">
+              <label id="streamUrlLabel">Stream / Direct Video URL</label>
+              <input type="text" id="upStreamUrl" placeholder="https://tg-filestreambot.../watch/...">
             </div>
-          </div>
 
-          <!-- Single Episode / Movie Stream URL Box -->
-          <div class="form-group" id="streamUrlInputGroup" style="display: none;">
-            <label id="streamUrlLabel">Stream / Direct Video URL</label>
-            <input type="text" id="upStreamUrl" placeholder="https://tg-filestreambot.../watch/...">
-          </div>
-
-          <!-- Bulk Episode URLs Textarea -->
-          <div class="form-group" id="bulkUrlInputGroup">
-            <div class="bulk-label-row">
-              <label class="inline-label">Paste Episode Links (One per line • Max 50)</label>
-              <button type="button" class="btn-clear-bulk" onclick="document.getElementById('upBulkUrls').value=''; updateBulkPreview();">Clear</button>
+            <!-- Bulk Episode URLs Textarea -->
+            <div class="form-group" id="bulkUrlInputGroup">
+              <div class="bulk-label-row">
+                <label class="inline-label">Paste Episode Links (One per line • Max 50)</label>
+                <button type="button" class="btn-clear-bulk" onclick="document.getElementById('upBulkUrls').value=''; updateBulkPreview();">Clear</button>
+              </div>
+              <textarea id="upBulkUrls" rows="6" class="bulk-textarea" placeholder="https://tg-filestreambot.../watch/101&#10;https://tg-filestreambot.../watch/102" oninput="updateBulkPreview()"></textarea>
+              <div id="bulkPreviewStatus" class="bulk-preview-box">0 valid links detected (Max 50 per batch)</div>
             </div>
-            <textarea id="upBulkUrls" rows="6" class="bulk-textarea" placeholder="https://tg-filestreambot.../watch/101&#10;https://tg-filestreambot.../watch/102" oninput="updateBulkPreview()"></textarea>
-            <div id="bulkPreviewStatus" class="bulk-preview-box">0 valid links detected (Max 50 per batch)</div>
-          </div>
 
-          <div class="studio-action-row">
-            <button type="submit" id="submitContentBtn" class="btn-submit btn-flex-2">PUBLISH EPISODES</button>
-            <button type="button" id="cancelEditBtn" class="btn-cancel btn-flex-1" onclick="resetFormState()" style="display: none;">Cancel Edit</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- 2. Separate Keywords Manager Card (Per-Anime Batch & New Keys) -->
-      <div class="studio-card" id="keywordsManagerCard">
-        <div class="studio-card-title-row">
-          <h3 class="studio-section-title">KEYWORDS MANAGER</h3>
-          <span class="studio-hint">Batch & New Keys</span>
+            <div class="studio-action-row">
+              <button type="submit" id="submitContentBtn" class="btn-submit btn-flex-2">PUBLISH EPISODES</button>
+              <button type="button" id="cancelEditBtn" class="btn-cancel btn-flex-1" onclick="resetFormState()" style="display: none;">Cancel Edit</button>
+            </div>
+          </form>
         </div>
 
-        <input type="text" id="keywordSearchInput" class="search-input studio-search-pad" placeholder="Search anime name (e.g. Naruto, Demon Slayer)..." oninput="renderKeywordsList()">
+        <!-- 2. Separate Keywords Manager Card (Per-Anime Batch & New Keys) -->
+        <div class="studio-card" id="keywordsManagerCard">
+          <div class="studio-card-title-row">
+            <h3 class="studio-section-title">KEYWORDS MANAGER</h3>
+            <span class="studio-hint">Batch & New Keys</span>
+          </div>
 
-        <div class="keyword-editor-box">
-          <div class="studio-row-2">
-            <div class="form-group">
-              <label>Anime Name</label>
-              <input type="text" id="kwAnimeName" list="animeTitleDatalist" placeholder="e.g. Naruto">
-              <datalist id="animeTitleDatalist"></datalist>
+          <input type="text" id="keywordSearchInput" class="search-input studio-search-pad" placeholder="Search anime name (e.g. Naruto, Demon Slayer)..." oninput="renderKeywordsList()">
+
+          <div class="keyword-editor-box">
+            <div class="studio-row-2">
+              <div class="form-group">
+                <label>Anime Name</label>
+                <input type="text" id="kwAnimeName" list="animeTitleDatalist" placeholder="e.g. Naruto">
+                <datalist id="animeTitleDatalist"></datalist>
+              </div>
+              <div class="form-group">
+                <label>Season</label>
+                <input type="number" id="kwSeasonNum" value="1" min="1">
+              </div>
             </div>
-            <div class="form-group">
-              <label>Season</label>
-              <input type="number" id="kwSeasonNum" value="1" min="1">
+
+            <div class="studio-row-2">
+              <div class="form-group">
+                <label>Batch Keyword / Link</label>
+                <input type="text" id="kwBatchValue" placeholder="e.g. https://t.me/Pro_file01_bot?start=...">
+              </div>
+              <div class="form-group">
+                <label>New Episode Keyword / Link</label>
+                <input type="text" id="kwNewValue" placeholder="e.g. https://t.me/Pro_file01_bot?start=...">
+              </div>
+            </div>
+
+            <div class="studio-action-row">
+              <button type="button" class="btn-submit btn-flex-2" onclick="saveAnimeKeywordEntry()">SAVE KEYWORD</button>
+              <button type="button" class="btn-cancel btn-flex-1" onclick="clearKeywordEditor()">Clear</button>
             </div>
           </div>
 
-          <div class="studio-row-2">
-            <div class="form-group">
-              <label>Batch Keyword / Link</label>
-              <input type="text" id="kwBatchValue" placeholder="e.g. naruto_s1_batch or https://...">
-            </div>
-            <div class="form-group">
-              <label>New Episode Keyword / Link</label>
-              <input type="text" id="kwNewValue" placeholder="e.g. naruto_s1_new or https://...">
-            </div>
-          </div>
-
-          <div class="studio-action-row">
-            <button type="button" class="btn-submit btn-flex-2" onclick="saveAnimeKeywordEntry()">SAVE KEYWORD</button>
-            <button type="button" class="btn-cancel btn-flex-1" onclick="clearKeywordEditor()">Clear</button>
-          </div>
+          <div id="keywordsList" class="keywords-list"></div>
         </div>
 
-        <div id="keywordsList" class="keywords-list"></div>
-      </div>
-
-      <!-- 3. Selected Anime Manage Box -->
-      <div class="studio-card">
-        <div class="studio-card-title-row">
-          <h3 id="manageSectionHeading" class="studio-section-title">SELECTED TITLE DETAILS</h3>
-          <span class="studio-hint">Tap EP to Edit • ✕ Delete</span>
+        <!-- 3. Selected Anime Manage Box -->
+        <div class="studio-card">
+          <div class="studio-card-title-row">
+            <h3 id="manageSectionHeading" class="studio-section-title">SELECTED TITLE DETAILS</h3>
+            <span class="studio-hint">Tap EP to Edit • ✕ Delete</span>
+          </div>
+          <div id="manageList" class="manage-list"></div>
         </div>
-        <div id="manageList" class="manage-list"></div>
       </div>
     </section>
 
