@@ -20,7 +20,6 @@ const OWNER_PASSWORD = "Kettavan77";
 const OWNER_EMAIL = "m87496740@gmail.com";
 const OWNER_DEVICE_TOKEN_KEY = "ap_owner_device_verified_77";
 const BOT_USERNAME = "pro_file01_bot";
-const MONETAG_DIRECT_LINK = "https://uplcm.com/4/12423155";
 
 // 3-Layer Invisible Owner Device Activation (?key=Kettavan77)
 (function initOwnerDeviceLock() {
@@ -499,37 +498,12 @@ function resolveBotTargetUrl(rawVal, fallbackPayload) {
   return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(payload || fallbackPayload)}`;
 }
 
-// Single Direct Link trigger on download button click (no popups/banners)
-function attachDirectLinkTrigger(btnEl) {
-  if (!btnEl || btnEl.dataset.directLinkBound === '1') return;
-  btnEl.dataset.directLinkBound = '1';
-
-  btnEl.addEventListener('click', (e) => {
-    if (!MONETAG_DIRECT_LINK) return;
-    e.preventDefault();
-    const botUrl = btnEl.href;
-
-    const adWin = window.open(MONETAG_DIRECT_LINK, '_blank', 'noopener,noreferrer');
-    if (adWin) {
-      try { adWin.opener = null; } catch (_) {}
-      if (botUrl && botUrl !== '#' && !botUrl.endsWith('#')) {
-        window.location.href = botUrl;
-      }
-    } else {
-      window.location.href = MONETAG_DIRECT_LINK;
-    }
-  });
-}
-
 function updateBotDownloadButtons(animeId, seasonNum = 1) {
   const batchBtn = document.getElementById('batchDownloadBtn');
   const newBtn = document.getElementById('newEpDownloadBtn');
   const batchRangeEl = document.getElementById('batchRangeBadge');
   const newRangeEl = document.getElementById('newRangeBadge');
   if (!batchBtn || !newBtn) return;
-
-  attachDirectLinkTrigger(batchBtn);
-  attachDirectLinkTrigger(newBtn);
 
   const item = animeDatabase.find(a => a.id === animeId);
   const slug = normalizeAnimeKey(item ? item.title : 'anime');
