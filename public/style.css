@@ -202,32 +202,40 @@ img {
 .studio-top-bar {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   background: linear-gradient(135deg, #12151e 0%, #0d131f 100%);
   border: 1px solid rgba(0, 242, 254, 0.28);
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: 20px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.studio-exit-mini {
+  margin-bottom: 0 !important;
+  padding: 5px 10px !important;
+  font-size: 0.72rem !important;
+  border-radius: 12px !important;
+  gap: 4px !important;
 }
 
 .studio-badge {
   font-family: 'Chakra Petch', sans-serif;
   font-style: italic;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   letter-spacing: 1.2px;
   color: var(--accent);
   background: rgba(0, 242, 254, 0.1);
-  border: 1px solid rgba(0, 242, 254, 0.4);
-  padding: 5px 12px;
-  border-radius: 8px;
+  border: 1px solid rgba(0, 242, 254, 0.45);
+  padding: 5px 14px;
+  border-radius: 999px;
   box-shadow: 0 0 12px rgba(0, 242, 254, 0.18);
 }
 
 .studio-card {
   background: var(--surface);
   border: 1px solid var(--surface-border);
-  border-radius: 14px;
+  border-radius: 20px;
   padding: 15px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
 }
@@ -255,7 +263,14 @@ img {
 
 .studio-search-pad {
   padding-left: 14px !important;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
+}
+
+.studio-search-helper {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  padding-left: 2px;
 }
 
 .studio-row-2 {
@@ -302,7 +317,7 @@ img {
 .keyword-editor-box {
   background: #090a0f;
   border: 1px solid var(--surface-border);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 12px;
   margin-bottom: 12px;
 }
@@ -322,7 +337,7 @@ img {
   gap: 10px;
   background: #090a0f;
   border: 1px solid var(--surface-border);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 10px 12px;
 }
 
@@ -356,7 +371,7 @@ img {
   background: rgba(0, 242, 254, 0.12);
   color: var(--accent);
   border: 1px solid rgba(0, 242, 254, 0.35);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 5px 9px;
   font-size: 0.72rem;
   font-weight: 700;
@@ -447,13 +462,6 @@ img {
   flex-shrink: 0;
 }
 
-.bot-dl-tip {
-  font-size: 0.72rem;
-  line-height: 1.35;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-}
-
 /* Series vs Movie Selector + Custom Color Swatches */
 .type-selector-row {
   display: grid;
@@ -466,7 +474,7 @@ img {
   color: var(--text-muted);
   border: 1px solid var(--surface-border);
   padding: 9px 10px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.4px;
@@ -485,7 +493,7 @@ img {
   margin-top: 8px;
   background: #090a0f;
   border: 1px solid rgba(0, 242, 254, 0.25);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 10px;
 }
 
@@ -563,7 +571,7 @@ img {
   margin-bottom: 14px;
   background: #090a0f;
   padding: 5px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--surface-border);
 }
 
@@ -572,7 +580,7 @@ img {
   color: var(--text-muted);
   border: none;
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: 10px;
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.4px;
@@ -590,7 +598,7 @@ img {
   width: 100%;
   background: #090a0f;
   border: 1px solid var(--surface-border);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 10px;
   color: #fff;
   font-size: 0.8rem;
@@ -609,7 +617,7 @@ img {
   padding: 8px 10px;
   background: rgba(0, 242, 254, 0.06);
   border: 1px dashed rgba(0, 242, 254, 0.35);
-  border-radius: 7px;
+  border-radius: 10px;
   font-size: 0.75rem;
   color: var(--accent);
   line-height: 1.4;
@@ -619,33 +627,6 @@ img {
   border-color: var(--danger);
   background: rgba(255, 71, 87, 0.1);
   color: #ff6b6b;
-}
-
-.owner-search-results {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-  max-height: 150px;
-  overflow-y: auto;
-}
-
-.owner-result-pill {
-  background: #090a0f;
-  border: 1px solid var(--surface-border);
-  color: #fff;
-  padding: 6px 11px;
-  border-radius: 8px;
-  font-size: 0.78rem;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.owner-result-pill:hover,
-.owner-result-pill.selected {
-  border-color: var(--accent);
-  background: rgba(0, 242, 254, 0.12);
-  color: var(--accent);
 }
 
 /* Cinema Player Container */
@@ -1619,7 +1600,7 @@ img {
   background: var(--surface);
   width: 100%;
   max-width: 400px;
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1px solid var(--accent);
   padding: 20px;
 }
@@ -1646,7 +1627,7 @@ img {
   width: 100%;
   background: #090a0f;
   border: 1px solid var(--surface-border);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 10px;
   color: #fff;
   font-size: 0.85rem;
@@ -1673,7 +1654,7 @@ img {
   gap: 8px;
   background: #090a0f;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--surface-border);
 }
 
@@ -1715,7 +1696,7 @@ img {
   color: #fff;
   border: none;
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
@@ -1736,7 +1717,7 @@ img {
   color: #000;
   border: none;
   padding: 11px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-weight: 700;
   letter-spacing: 0.3px;
   cursor: pointer;
@@ -1751,7 +1732,7 @@ img {
   color: #fff;
   border: none;
   padding: 11px;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
 }
 
@@ -1898,10 +1879,12 @@ img {
 .season-nav-btn.prev-season:hover .season-pill-arrow {
   transform: translateX(-3px);
 }
+
 /* Owner Studio Messages Button, Red Unread Badge, Yellow Expiry Tag & Full Messages Tab */
 .studio-top-right {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
 }
 
@@ -1913,12 +1896,16 @@ img {
   background: rgba(255, 71, 87, 0.12);
   color: #ff9aa2;
   border: 1px solid rgba(255, 71, 87, 0.45);
-  border-radius: 8px;
+  border-radius: 999px;
   padding: 6px 11px;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.18s ease;
+}
+
+.studio-msg-icon-only {
+  padding: 7px 11px;
 }
 
 .studio-msg-btn:active {
@@ -1977,7 +1964,7 @@ img {
 .owner-msg-card {
   background: #090a0f;
   border: 1px solid var(--surface-border);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -2068,15 +2055,10 @@ img {
 
 .bot-dl-footer-row {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  justify-content: flex-end;
+  align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-}
-
-.bot-dl-footer-row .bot-dl-tip {
-  margin-bottom: 0;
-  flex: 1;
 }
 
 .btn-report-link {
@@ -2091,4 +2073,3 @@ img {
   flex-shrink: 0;
   white-space: nowrap;
 }
-
