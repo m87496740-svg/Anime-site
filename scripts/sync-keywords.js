@@ -47,7 +47,8 @@ async function run() {
     items: formattedItems,
   };
 
-  const outPath = path.resolve(process.cwd(), process.env.KEYWORDS_FILE_PATH || "keywords.json");
+  const outPath = path.resolve(process.cwd(), process.env.KEYWORDS_FILE_PATH || "public/keywords.json");
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, JSON.stringify(output, null, 2) + "\n", "utf8");
   console.log(`Updated ${outPath} with ${Object.keys(formattedItems).length} entries.`);
 }
