@@ -2,8 +2,8 @@ name: Sync keywords.json from Firestore
 
 on:
   schedule:
-    - cron: "*/15 * * * *" # Every 15 minutes
-  workflow_dispatch: # Manual run button in GitHub Actions tab
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -30,6 +30,7 @@ jobs:
         run: node scripts/sync-keywords.js
 
       - name: Commit and push if changed
+        id: git_commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -38,9 +39,21 @@ jobs:
             if ! git diff --cached --quiet; then
               git commit -m "chore: sync public/keywords.json from Owner Studio"
               git push
+              echo "changed=true" >> "$GITHUB_OUTPUT"
             else
               echo "No changes in public/keywords.json"
+              echo "changed=false" >> "$GITHUB_OUTPUT"
             fi
           else
             echo "public/keywords.json not found, skipping commit"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Deploy updated site to Firebase Hosting
+        if: steps.git_commit.outputs.changed == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ secrets.FIREBASE_PROJECT_ID }}
+          channelId: live
