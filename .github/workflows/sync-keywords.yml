@@ -26,21 +26,21 @@ jobs:
       - name: Generate keywords.json
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          KEYWORDS_FILE_PATH: "keywords.json"
+          KEYWORDS_FILE_PATH: "public/keywords.json"
         run: node scripts/sync-keywords.js
 
       - name: Commit and push if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -f "keywords.json" ]; then
-            git add -f keywords.json
+          if [ -f "public/keywords.json" ]; then
+            git add -f public/keywords.json
             if ! git diff --cached --quiet; then
-              git commit -m "chore: sync keywords.json from Owner Studio"
+              git commit -m "chore: sync public/keywords.json from Owner Studio"
               git push
             else
-              echo "No changes in keywords.json"
+              echo "No changes in public/keywords.json"
             fi
           else
-            echo "keywords.json not found, skipping commit"
+            echo "public/keywords.json not found, skipping commit"
           fi
