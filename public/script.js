@@ -14,36 +14,50 @@ if (!firebase.apps.length) {
 const db = firebase.firestore();
 const auth = firebase.auth();
 
-db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+db.enablePersistence({ synchronizeTabs: true }).catch((err) => {
+  if (err && err.code === "failed-precondition") {
+    console.warn("Firestore persistence skipped: multiple tabs open.");
+  } else if (err && err.code === "unimplemented") {
+    console.warn("Firestore persistence not supported in this browser.");
+  } else {
+    console.error("Firestore persistence error:", err);
+  }
+});
 
-const OWNER_PASSWORD = "Kettavan77";
-const OWNER_EMAIL = "m87496740@gmail.com";
-const OWNER_DEVICE_TOKEN_KEY = "ap_owner_device_verified_77";
 const BOT_USERNAME = "pro_file01_bot";
 
-// 3-Layer Invisible Owner Device Activation (?key=Kettavan77)
-(function initOwnerDeviceLock() {
-  const params = new URLSearchParams(window.location.search);
-  const keyParam = params.get('key');
-  if (keyParam === OWNER_PASSWORD) {
-    try {
-      localStorage.setItem(OWNER_DEVICE_TOKEN_KEY, "1");
-    } catch (e) {}
-    params.delete('key');
-    const cleanUrl =
-      window.location.pathname +
-      (params.toString() ? "?" + params.toString() : "") +
-      window.location.hash;
-    window.history.replaceState({}, document.title, cleanUrl);
-  }
-})();
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
-function isAuthorizedOwnerDevice() {
+function isSafeUrl(url, allowRelative = false) {
+  const raw = String(url ?? "").trim();
+  if (!raw) return false;
+  if (allowRelative && (raw.startsWith("./") || raw.startsWith("../") || (raw.startsWith("/") && !raw.startsWith("//")))) {
+    return true;
+  }
   try {
-    return localStorage.getItem(OWNER_DEVICE_TOKEN_KEY) === "1";
+    const parsed = new URL(raw, window.location.origin);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
   } catch (e) {
     return false;
   }
+}
+
+function getSafePosterUrl(poster, fallbackText = "Poster") {
+  if (isSafeUrl(poster, true)) {
+    return String(poster).trim();
+  }
+  return `https://via.placeholder.com/300x450/12151e/00f2fe?text=${encodeURIComponent(fallbackText)}`;
+}
+
+function isAuthorizedOwnerDevice() {
+  return Boolean(auth.currentUser);
 }
 
 const CACHE_KEY = "portal_anime_cache_v1";
@@ -85,13 +99,11 @@ let selectedMovieColor = '#f59e0b';
 let autoNextInterval = null;
 let pendingNextAction = null;
 
-// Secret 5-Tap Logo Counter (Completely Dead on Non-Owner Devices)
+// Secret 5-Tap Logo Counter
 let logoTapCount = 0;
 let logoTapTimer = null;
 
 function handleSecretLogoTap() {
-  if (!isAuthorizedOwnerDevice()) return;
-
   logoTapCount++;
   clearTimeout(logoTapTimer);
 
@@ -227,7 +239,7 @@ function initAlertsRealtimeSync() {
       saveAlertsCache();
       renderOwnerMessagesUI();
     }
-  }, () => {});
+  }, (err) => console.error("Alerts sync error:", err));
 }
 
 async function persistAlertsToCloud() {
@@ -265,6 +277,7 @@ async function reportBrokenBotLink() {
 }
 
 function openOwnerMessagesTab() {
+  if (!isAuthorizedOwnerDevice()) return;
   isMessagesTabOpen = true;
   const tabEl = document.getElementById('ownerMessagesTab');
   const mainSections = document.getElementById('studioMainSections');
@@ -284,6 +297,7 @@ function closeOwnerMessagesTab() {
 }
 
 async function markSingleMessageRead(msgId) {
+  if (!isAuthorizedOwnerDevice()) return;
   let updated = false;
   ownerAlertsList = ownerAlertsList.map(m => {
     if (m.id === msgId && !m.read) {
@@ -300,6 +314,7 @@ async function markSingleMessageRead(msgId) {
 }
 
 async function deleteSingleMessage(msgId) {
+  if (!isAuthorizedOwnerDevice()) return;
   ownerAlertsList = ownerAlertsList.filter(m => m.id !== msgId);
   await persistAlertsToCloud();
   renderOwnerMessagesUI();
@@ -323,7 +338,6 @@ function renderOwnerMessagesUI() {
 
   const unreadCount = ownerAlertsList.filter(m => !m.read).length;
 
-  // Red symbol stays until EVERY message is ticked/read (unreadCount === 0)
   if (badgeEl) {
     if (unreadCount > 0) {
       badgeEl.style.display = 'inline-flex';
@@ -356,12 +370,16 @@ function renderOwnerMessagesUI() {
       ? '<span class="owner-msg-badge-unread">UNREAD</span>'
       : '<span class="owner-msg-badge-read">READ</span>';
 
+    const safeTitle = escapeHtml(msg.title || 'Link Alert');
+    const safeTime = timeStr ? `<small style="color:var(--text-muted); font-weight:500;">• ${escapeHtml(timeStr)}</small>` : '';
+    const safeDetail = escapeHtml(msg.detail || '');
+
     card.innerHTML = `
       <div class="owner-msg-top">
-        <span class="owner-msg-title">${msg.title || 'Link Alert'} ${timeStr ? `<small style="color:var(--text-muted); font-weight:500;">• ${timeStr}</small>` : ''}</span>
+        <span class="owner-msg-title">${safeTitle} ${safeTime}</span>
         ${statusBadge}
       </div>
-      <div class="owner-msg-body">${msg.detail || ''}</div>
+      <div class="owner-msg-body">${safeDetail}</div>
     `;
 
     const actions = document.createElement('div');
@@ -468,7 +486,7 @@ function initKeywordsRealtimeSync() {
         updateBotDownloadButtons(currentAnimeId, currentSeason);
       }
     }
-  }, () => {});
+  }, (err) => console.error("Keywords sync error:", err));
 }
 
 function populateAnimeTitleDatalist() {
@@ -491,7 +509,7 @@ function resolveBotTargetUrl(rawVal, fallbackPayload) {
   if (!clean) {
     return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(fallbackPayload)}`;
   }
-  if (/^https?:\/\//i.test(clean)) {
+  if (/^https?:\/\//i.test(clean) && isSafeUrl(clean, false)) {
     return clean;
   }
   const payload = clean.replace(/^\?start=/i, '').replace(/^\/start\s+/i, '').trim();
@@ -529,7 +547,10 @@ function updateBotDownloadButtons(animeId, seasonNum = 1) {
 }
 
 async function saveAnimeKeywordEntry() {
-  if (!isAuthorizedOwnerDevice()) return;
+  if (!isAuthorizedOwnerDevice()) {
+    showToast("Owner login required", true);
+    return;
+  }
   const titleInput = document.getElementById('kwAnimeName');
   const seasonInput = document.getElementById('kwSeasonNum');
   const batchInput = document.getElementById('kwBatchValue');
@@ -671,8 +692,8 @@ function renderKeywordsList() {
     const metaDiv = document.createElement('div');
     metaDiv.className = 'keyword-row-meta';
     metaDiv.innerHTML = `
-      <div class="keyword-row-title">${entry.animeTitle || key} • S${entry.season || 1}${yellowTagHtml}</div>
-      <div class="keyword-row-keys">Batch: ${entry.batch || '-'} | New: ${entry.newEp || '-'}</div>
+      <div class="keyword-row-title">${escapeHtml(entry.animeTitle || key)} • S${escapeHtml(entry.season || 1)}${yellowTagHtml}</div>
+      <div class="keyword-row-keys">Batch: ${escapeHtml(entry.batch || '-')} | New: ${escapeHtml(entry.newEp || '-')}</div>
     `;
 
     const actionsDiv = document.createElement('div');
@@ -756,8 +777,8 @@ function toggleScreenLock() {
 
 function openExternalAudioFallback() {
   closePlayerMenu();
-  if (!currentRawStreamUrl) {
-    showToast("No stream URL active", true);
+  if (!currentRawStreamUrl || !isSafeUrl(currentRawStreamUrl, true)) {
+    showToast("No valid stream URL active", true);
     return;
   }
   const directUrl = currentRawStreamUrl.includes('/watch/')
@@ -768,7 +789,7 @@ function openExternalAudioFallback() {
     const noProto = directUrl.replace(/^https?:\/\//, '');
     window.location.href = `intent://${noProto}#Intent;type=video/*;end`;
   } else {
-    window.open(directUrl, '_blank', 'noopener');
+    window.open(directUrl, '_blank', 'noopener,noreferrer');
   }
   showToast("Opening external audio stream...");
 }
@@ -822,14 +843,15 @@ function renderContinueWatching() {
     const secs = Math.floor(entry.currentTime % 60).toString().padStart(2, '0');
     const isMovie = (entry.anime.contentType === 'MOVIE' || entry.anime.isMovie === true);
     const subLabel = isMovie ? `Movie • ${mins}:${secs}` : `S${entry.season || 1} EP ${entry.epNum} • ${mins}:${secs}`;
+    const posterSrc = getSafePosterUrl(entry.anime.poster, entry.anime.title || "Anime");
 
     const card = document.createElement('div');
     card.className = 'continue-card';
     card.innerHTML = `
-      <img src="${entry.anime.poster || 'https://via.placeholder.com/100x150/12151e/00f2fe?text=Anime'}" alt="${entry.anime.title}" class="continue-thumb" loading="lazy" draggable="false">
+      <img src="${escapeHtml(posterSrc)}" alt="${escapeHtml(entry.anime.title)}" class="continue-thumb" loading="lazy" draggable="false">
       <div class="continue-info">
-        <h4>${entry.anime.title}</h4>
-        <p>${subLabel}</p>
+        <h4>${escapeHtml(entry.anime.title)}</h4>
+        <p>${escapeHtml(subLabel)}</p>
       </div>
       <button type="button" class="continue-dismiss" title="Remove">✕</button>
     `;
@@ -910,7 +932,7 @@ function applyCatalogFilters() {
   const heading = document.getElementById('catalogHeading');
 
   const filtered = animeDatabase.filter(a => {
-    const titleMatch = a.title.toLowerCase().includes(query);
+    const titleMatch = (a.title || '').toLowerCase().includes(query);
     const genreStr = (a.genre || '').toLowerCase();
     const queryGenreMatch = genreStr.includes(query);
 
@@ -967,24 +989,25 @@ function renderAnimeGrid(list) {
 
     let topRightBadge = '';
     if (isMovie) {
-      const mColor = item.movieTagColor || '#f59e0b';
+      const mColor = /^#[0-9a-fA-F]{3,8}$/.test(item.movieTagColor || '') ? item.movieTagColor : '#f59e0b';
       topRightBadge = `<span class="badge-movie-custom" style="color: ${mColor}; border-color: ${mColor};">MOVIE</span>`;
     } else {
-      topRightBadge = `<span class="badge-ep-count">${getCardBadgeLabel(item)}</span>`;
+      topRightBadge = `<span class="badge-ep-count">${escapeHtml(getCardBadgeLabel(item))}</span>`;
     }
 
     const bottomNewBadge = hasNewEp ? `<span class="badge-card-new-ep">NEW EP</span>` : '';
+    const posterSrc = getSafePosterUrl(item.poster, item.title || "Poster");
 
     card.innerHTML = `
       <div class="poster-wrap">
         <span class="badge-tamil">TAMIL</span>
         ${topRightBadge}
         ${bottomNewBadge}
-        <img src="${item.poster || 'https://via.placeholder.com/300x450/12151e/00f2fe?text=Poster'}" alt="${item.title}" loading="${loadPriority}" decoding="async" draggable="false">
+        <img src="${escapeHtml(posterSrc)}" alt="${escapeHtml(item.title)}" loading="${loadPriority}" decoding="async" draggable="false">
       </div>
       <div class="card-meta">
-        <h3>${item.title}</h3>
-        <span class="genre-tag">${item.genre || 'Anime'}</span>
+        <h3>${escapeHtml(item.title)}</h3>
+        <span class="genre-tag">${escapeHtml(item.genre || 'Anime')}</span>
       </div>
     `;
 
@@ -1018,19 +1041,20 @@ function renderPlayerRecommendations(currentId, isMovieContext) {
 
   sorted.forEach(item => {
     const isM = (item.contentType === 'MOVIE' || item.isMovie === true);
-    const mColor = item.movieTagColor || '#f59e0b';
+    const mColor = /^#[0-9a-fA-F]{3,8}$/.test(item.movieTagColor || '') ? item.movieTagColor : '#f59e0b';
     const badgeHtml = isM
       ? `<span class="player-rec-badge" style="color: ${mColor}; border-color: ${mColor};">MOVIE</span>`
       : `<span class="player-rec-badge" style="color: var(--accent); border-color: var(--accent);">SERIES</span>`;
+    const posterSrc = getSafePosterUrl(item.poster, item.title || "Poster");
 
     const card = document.createElement('div');
     card.className = 'player-rec-card';
     card.innerHTML = `
       <div class="player-rec-poster">
         ${badgeHtml}
-        <img src="${item.poster || 'https://via.placeholder.com/200x300/12151e/00f2fe?text=Poster'}" alt="${item.title}" loading="lazy" draggable="false">
+        <img src="${escapeHtml(posterSrc)}" alt="${escapeHtml(item.title)}" loading="lazy" draggable="false">
       </div>
-      <div class="player-rec-title">${item.title}</div>
+      <div class="player-rec-title">${escapeHtml(item.title)}</div>
     `;
     card.onclick = () => activatePlayer(item.id);
     row.appendChild(card);
@@ -1206,7 +1230,7 @@ function renderSeasonView(item, season, targetIdx = 0) {
       <div class="movie-player-banner">
         <div class="movie-player-left">
           <span class="movie-pill-tag">FULL MOVIE</span>
-          <span class="movie-banner-title">${item.title}</span>
+          <span class="movie-banner-title">${escapeHtml(item.title)}</span>
         </div>
         <span class="ep-playing-tag">PLAYING</span>
       </div>
@@ -1249,7 +1273,7 @@ function renderSeasonView(item, season, targetIdx = 0) {
     const prevBtnEl = document.createElement('button');
     prevBtnEl.type = 'button';
     prevBtnEl.className = 'season-nav-btn prev-season';
-    prevBtnEl.innerHTML = `<span class="season-pill-arrow">←</span> <span>Back to <span class="season-pill-highlight">Season ${prevSeasonNum}</span></span>`;
+    prevBtnEl.innerHTML = `<span class="season-pill-arrow">←</span> <span>Back to <span class="season-pill-highlight">Season ${escapeHtml(prevSeasonNum)}</span></span>`;
     prevBtnEl.onclick = () => renderSeasonView(item, prevSeasonNum, 0);
     prevWrap.appendChild(prevBtnEl);
     listContainer.appendChild(prevWrap);
@@ -1281,8 +1305,8 @@ function renderSeasonView(item, season, targetIdx = 0) {
       row.innerHTML = `
         ${newCornerHtml}
         <div class="ep-row-left">
-          <span class="ep-badge-num">EP ${ep.ep}</span>
-          <span class="ep-row-title">${ep.title || `Episode ${ep.ep}`}</span>
+          <span class="ep-badge-num">EP ${escapeHtml(ep.ep)}</span>
+          <span class="ep-row-title">${escapeHtml(ep.title || `Episode ${ep.ep}`)}</span>
         </div>
         ${rightBadge}
       `;
@@ -1304,7 +1328,7 @@ function renderSeasonView(item, season, targetIdx = 0) {
     const nextBtnEl = document.createElement('button');
     nextBtnEl.type = 'button';
     nextBtnEl.className = 'season-nav-btn next-season';
-    nextBtnEl.innerHTML = `<span>Watch <span class="season-pill-highlight">Season ${nextSeasonNum}</span></span> <span class="season-pill-arrow">→</span>`;
+    nextBtnEl.innerHTML = `<span>Watch <span class="season-pill-highlight">Season ${escapeHtml(nextSeasonNum)}</span></span> <span class="season-pill-arrow">→</span>`;
     nextBtnEl.onclick = () => {
       renderSeasonView(item, nextSeasonNum, 0);
       window.scrollTo({ top: 260, behavior: 'smooth' });
@@ -1392,9 +1416,9 @@ function mountStream(ep, isMovieMode = false) {
 
   let streamUrl = ep.stream_url ? ep.stream_url.trim() : '';
   currentRawStreamUrl = streamUrl;
-  if (!streamUrl) {
+  if (!streamUrl || !isSafeUrl(streamUrl, true)) {
     setBufferingVisible(false);
-    mediaHost.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-size:0.85rem;padding:20px;">Stream link missing!</div>';
+    mediaHost.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-size:0.85rem;padding:20px;">Stream link missing or invalid!</div>';
     return;
   }
 
@@ -1585,7 +1609,7 @@ function setContentType(type) {
 }
 
 function pickMovieColor(hex) {
-  selectedMovieColor = hex || '#f59e0b';
+  selectedMovieColor = /^#[0-9a-fA-F]{3,8}$/.test(hex || '') ? hex : '#f59e0b';
   const colorInput = document.getElementById('upMovieColor');
   const preview = document.getElementById('movieBadgePreview');
   if (colorInput) colorInput.value = selectedMovieColor;
@@ -1596,49 +1620,65 @@ function pickMovieColor(hex) {
 }
 
 function openAuthModal() {
-  if (!isAuthorizedOwnerDevice()) return;
   pushViewState('modal');
-  document.getElementById('authPassword').value = '';
+  const emailInput = document.getElementById('authEmail');
+  const passInput = document.getElementById('authPassword');
+  if (emailInput && auth.currentUser?.email) {
+    emailInput.value = auth.currentUser.email;
+  }
+  if (passInput) passInput.value = '';
   document.getElementById('authError').style.display = 'none';
   document.getElementById('authModal').style.display = 'flex';
   setTimeout(() => {
-    const input = document.getElementById('authPassword');
-    if (input) input.focus();
+    const target = emailInput && !emailInput.value.trim() ? emailInput : passInput;
+    if (target) target.focus();
   }, 100);
 }
 
 async function verifyOwner() {
-  if (!isAuthorizedOwnerDevice()) return;
-  const val = document.getElementById('authPassword').value.trim();
+  const emailInput = document.getElementById('authEmail');
+  const passInput = document.getElementById('authPassword');
   const authError = document.getElementById('authError');
 
-  if (val === OWNER_PASSWORD) {
-    try {
-      const cred = await auth.signInWithEmailAndPassword(OWNER_EMAIL, OWNER_PASSWORD);
-      if (!cred.user || cred.user.email.toLowerCase() !== OWNER_EMAIL.toLowerCase()) {
-        await auth.signOut();
-        authError.innerText = "Access Denied: Unauthorized Account";
-        authError.style.display = 'block';
-        return;
-      }
-      failedAttempts = 0;
-      document.getElementById('authModal').style.display = 'none';
-      authError.style.display = 'none';
+  const emailVal = emailInput ? emailInput.value.trim() : '';
+  const passVal = passInput ? passInput.value.trim() : '';
 
-      openFullStudioPage();
-      showToast("Access Granted: Owner Studio Unlocked");
-    } catch (err) {
-      authError.innerText = "Firebase Auth Error: " + err.message;
-      authError.style.display = 'block';
-    }
-  } else {
-    failedAttempts++;
-    authError.innerText = `Access Denied: Wrong Password (${failedAttempts}/3)`;
+  if (!emailVal || !passVal) {
+    authError.innerText = "Please enter both email and password.";
     authError.style.display = 'block';
-    document.getElementById('authPassword').value = '';
+    return;
+  }
+
+  try {
+    const cred = await auth.signInWithEmailAndPassword(emailVal, passVal);
+    if (!cred.user) {
+      authError.innerText = "Access Denied: Unauthorized Account";
+      authError.style.display = 'block';
+      return;
+    }
+
+    const tokenResult = await cred.user.getIdTokenResult();
+    if (tokenResult.claims && tokenResult.claims.owner === false) {
+      await auth.signOut();
+      authError.innerText = "Access Denied: Owner privilege required";
+      authError.style.display = 'block';
+      return;
+    }
+
+    failedAttempts = 0;
+    document.getElementById('authModal').style.display = 'none';
+    authError.style.display = 'none';
+
+    openFullStudioPage();
+    showToast("Access Granted: Owner Studio Unlocked");
+  } catch (err) {
+    failedAttempts++;
+    authError.innerText = `Authentication failed (${failedAttempts}/3): ${err.message}`;
+    authError.style.display = 'block';
+    if (passInput) passInput.value = '';
 
     if (failedAttempts >= 3) {
-      alert("Security Alert: Too many unauthorized attempts!");
+      alert("Security Alert: Too many failed sign-in attempts!");
       handleUiBack();
       failedAttempts = 0;
     }
@@ -1646,7 +1686,10 @@ async function verifyOwner() {
 }
 
 function openFullStudioPage() {
-  if (!isAuthorizedOwnerDevice()) return;
+  if (!isAuthorizedOwnerDevice()) {
+    openAuthModal();
+    return;
+  }
   pushViewState('studio');
   document.getElementById('mainBrowseView').style.display = 'none';
   document.getElementById('playerBox').style.display = 'none';
@@ -1723,7 +1766,7 @@ function parseBulkLinks(rawText) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const match = trimmed.match(/https?:\/\/[^\s"'<>]+/i);
-    if (match) {
+    if (match && isSafeUrl(match[0], false)) {
       urls.push(match[0]);
     }
   }
@@ -1764,7 +1807,7 @@ function filterOwnerAnimeList() {
   if (!query) return;
 
   const match = animeDatabase.find(a =>
-    a.title.toLowerCase().includes(query) || (a.genre && a.genre.toLowerCase().includes(query))
+    (a.title || '').toLowerCase().includes(query) || (a.genre && a.genre.toLowerCase().includes(query))
   );
 
   if (match && dropdown.value !== match.id) {
@@ -1948,7 +1991,10 @@ function resetFormState() {
 }
 
 async function submitNewContent() {
-  if (!isAuthorizedOwnerDevice()) return;
+  if (!isAuthorizedOwnerDevice()) {
+    showToast("Owner login required", true);
+    return;
+  }
 
   if (editingAnimeId) {
     const updatedTitle = document.getElementById('upTitle').value.trim();
@@ -2197,6 +2243,7 @@ async function submitNewContent() {
 }
 
 async function clearNewBadgesForAnime(animeId) {
+  if (!isAuthorizedOwnerDevice()) return;
   const item = animeDatabase.find(a => a.id === animeId);
   if (!item || !item.episodes) return;
   const cleaned = item.episodes.map(ep => ({ ...ep, isNew: false }));
@@ -2225,14 +2272,14 @@ function renderManageList() {
   if (!item) return;
 
   const isMovie = (item.contentType === 'MOVIE' || item.isMovie === true);
-  if (heading) heading.innerText = `MANAGE: ${item.title.toUpperCase()}`;
+  if (heading) heading.innerText = `MANAGE: ${(item.title || '').toUpperCase()}`;
 
   const card = document.createElement('div');
   card.className = 'manage-item';
 
   const hasNew = !isMovie && (item.episodes || []).some(ep => isEpisodeNew(ep));
   const clearNewBtnHtml = hasNew
-    ? `<button type="button" onclick="clearNewBadgesForAnime('${item.id}')" style="background: #7e22ce; color: #fff; border: none; padding: 5px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">Clear NEW</button>`
+    ? `<button type="button" onclick="clearNewBadgesForAnime('${escapeHtml(item.id)}')" style="background: #7e22ce; color: #fff; border: none; padding: 5px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">Clear NEW</button>`
     : '';
 
   const header = document.createElement('div');
@@ -2242,11 +2289,11 @@ function renderManageList() {
   header.style.flexWrap = 'wrap';
   header.style.gap = '6px';
   header.innerHTML = `
-    <strong style="color: #fff; font-size: 0.9rem;">${isMovie ? '[MOVIE] ' : ''}${item.title}</strong>
+    <strong style="color: #fff; font-size: 0.9rem;">${isMovie ? '[MOVIE] ' : ''}${escapeHtml(item.title)}</strong>
     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
       ${clearNewBtnHtml}
-      <button type="button" onclick="startEditAnime('${item.id}')" style="background: #2563eb; color: #fff; border: none; padding: 5px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">✎ Edit Info / Tag</button>
-      <button type="button" class="btn-delete" onclick="removeAnime('${item.id}')">${isMovie ? 'Delete Movie' : 'Delete Series'}</button>
+      <button type="button" onclick="startEditAnime('${escapeHtml(item.id)}')" style="background: #2563eb; color: #fff; border: none; padding: 5px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">✎ Edit Info / Tag</button>
+      <button type="button" class="btn-delete" onclick="removeAnime('${escapeHtml(item.id)}')">${isMovie ? 'Delete Movie' : 'Delete Series'}</button>
     </div>
   `;
   card.appendChild(header);
@@ -2273,7 +2320,7 @@ function renderManageList() {
       const badge = document.createElement('span');
       badge.className = `ep-chip ${isNew ? 'is-new-chip' : ''}`;
       badge.innerHTML = `
-        <span class="ep-edit-label">✎ S${sNum} EP${ep.ep}</span>
+        <span class="ep-edit-label">✎ S${escapeHtml(sNum)} EP${escapeHtml(ep.ep)}</span>
         ${isNew ? '<span class="chip-new-dot">NEW</span>' : ''}
         <span class="ep-del-x" style="color: #ff6b6b; font-weight: bold; padding-left: 4px;">✕</span>
       `;
@@ -2288,6 +2335,7 @@ function renderManageList() {
 }
 
 async function removeSingleEpisode(animeId, seasonNumber, epNumber) {
+  if (!isAuthorizedOwnerDevice()) return;
   if (!confirm(`Are you sure you want to delete Season ${seasonNumber} Episode ${epNumber}?`)) return;
   const item = animeDatabase.find(a => a.id === animeId);
   if (!item || !item.episodes) return;
@@ -2300,6 +2348,7 @@ async function removeSingleEpisode(animeId, seasonNumber, epNumber) {
 }
 
 async function removeAnime(animeId) {
+  if (!isAuthorizedOwnerDevice()) return;
   if (!confirm("Are you sure you want to delete this ENTIRE anime / movie?")) return;
   try {
     await db.collection("animes").doc(animeId).delete();
