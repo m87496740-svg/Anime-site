@@ -167,7 +167,6 @@
           </a>
         </div>
         <div class="bot-dl-footer-row">
-          <p class="bot-dl-tip">Tip: Complete verification to open @pro_file01_bot and get your file. Ignore fake download buttons or ads.</p>
           <button type="button" class="btn-report-link" onclick="reportBrokenBotLink()">⚠ Link Expired?</button>
         </div>
 
@@ -231,16 +230,19 @@
     <!-- Full-Page Owner Studio View (No Copy / Long-Press Lock Enabled) -->
     <section class="studio-full-page studio-no-copy" id="masterStudioPage" oncopy="return false;" oncut="return false;" ondragstart="return false;">
       <div class="studio-top-bar">
-        <button type="button" class="btn-back-catalog" style="margin-bottom: 0;" onclick="handleUiBack()">
-          <span>←</span> Exit Studio
+        <button type="button" class="btn-back-catalog studio-exit-mini" onclick="handleUiBack()">
+          <span>←</span> Exit
         </button>
 
         <div class="studio-top-right">
-          <button type="button" class="studio-msg-btn" id="studioMessagesBtn" onclick="openOwnerMessagesTab()">
-            <span>Messages</span>
+          <span class="studio-badge">OWNER STUDIO</span>
+          <button type="button" class="studio-msg-btn studio-msg-icon-only" id="studioMessagesBtn" onclick="openOwnerMessagesTab()" title="Messages" aria-label="Messages">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+            </svg>
             <span class="studio-unread-dot" id="studioUnreadBadge" style="display: none;">0</span>
           </button>
-          <span class="studio-badge">OWNER STUDIO</span>
         </div>
       </div>
 
@@ -273,7 +275,7 @@
           </div>
 
           <input type="text" id="ownerAnimeSearch" class="search-input studio-search-pad" placeholder="Search anime or movie to manage episodes..." oninput="filterOwnerAnimeList()">
-          <div id="ownerSearchResults" class="owner-search-results"></div>
+          <div class="studio-search-helper">Type here to filter and select your anime or movie below.</div>
 
           <div class="upload-mode-tabs" id="uploadModeTabs">
             <button type="button" id="modeBulkBtn" class="mode-tab-btn active" onclick="setUploadMode('BULK')">BULK IMPORT (MAX 50)</button>
