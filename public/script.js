@@ -198,7 +198,7 @@ function syncStaleLinkAlerts() {
           id: alertId,
           type: 'EXPIRY_WARNING',
           title: `${entry.animeTitle || key} • S${entry.season || 1}`,
-          detail: `Link saved over ${LINK_EXPIRY_WARN_DAYS} days ago — check if GP Earn link is still active.`,
+          detail: `Link saved over ${LINK_EXPIRY_WARN_DAYS} days ago — check if link is still active.`,
           keywordKey: key,
           read: false,
           createdAt: Date.now()
@@ -246,7 +246,7 @@ async function reportBrokenBotLink() {
   const slug = normalizeAnimeKey(animeTitle);
   const keywordKey = `${slug}_s${currentSeason || 1}`;
   const entry = botKeywordsMap[keywordKey];
-  const sampleLink = (entry && (entry.batch || entry.newEp)) || 'Bot / GP Link';
+  const sampleLink = (entry && (entry.batch || entry.newEp)) || 'Bot Link';
 
   const newMsg = {
     id: `report_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1757,41 +1757,20 @@ function updateBulkPreview() {
 
 function filterOwnerAnimeList() {
   const searchInput = document.getElementById('ownerAnimeSearch');
-  const resultsBox = document.getElementById('ownerSearchResults');
   const dropdown = document.getElementById('animeSelectDropdown');
-  if (!resultsBox || !dropdown) return;
+  if (!dropdown) return;
 
   const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-  resultsBox.innerHTML = '';
+  if (!query) return;
 
-  const newPill = document.createElement('button');
-  newPill.type = 'button';
-  newPill.className = `owner-result-pill ${dropdown.value === 'NEW' ? 'selected' : ''}`;
-  newPill.innerText = '+ New Anime / Movie';
-  newPill.onclick = () => {
-    dropdown.value = 'NEW';
-    handleAnimeDropdownChange();
-    filterOwnerAnimeList();
-  };
-  resultsBox.appendChild(newPill);
-
-  const matches = animeDatabase.filter(a =>
-    !query || a.title.toLowerCase().includes(query) || (a.genre && a.genre.toLowerCase().includes(query))
+  const match = animeDatabase.find(a =>
+    a.title.toLowerCase().includes(query) || (a.genre && a.genre.toLowerCase().includes(query))
   );
 
-  matches.forEach(item => {
-    const pill = document.createElement('button');
-    pill.type = 'button';
-    pill.className = `owner-result-pill ${dropdown.value === item.id ? 'selected' : ''}`;
-    const isMovie = (item.contentType === 'MOVIE' || item.isMovie);
-    pill.innerText = isMovie ? `[MOVIE] ${item.title}` : `${item.title} (${(item.episodes || []).length})`;
-    pill.onclick = () => {
-      dropdown.value = item.id;
-      handleAnimeDropdownChange();
-      filterOwnerAnimeList();
-    };
-    resultsBox.appendChild(pill);
-  });
+  if (match && dropdown.value !== match.id) {
+    dropdown.value = match.id;
+    handleAnimeDropdownChange();
+  }
 }
 
 function populateAnimeDropdown() {
