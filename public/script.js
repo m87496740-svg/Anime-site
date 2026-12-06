@@ -226,7 +226,14 @@ function syncStaleLinkAlerts() {
 }
 
 function initAlertsRealtimeSync() {
+  if (!auth.currentUser) {
+    ownerAlertsList = [];
+    renderOwnerMessagesUI();
+    return;
+  }
+
   db.collection("settings").doc("owner_alerts").onSnapshot((doc) => {
+    if (!auth.currentUser) return;
     if (doc.exists) {
       const data = doc.data() || {};
       const cloudList = Array.isArray(data.messages) ? data.messages : [];
@@ -243,13 +250,17 @@ function initAlertsRealtimeSync() {
 }
 
 async function persistAlertsToCloud() {
-  saveAlertsCache();
   try {
     await db.collection("settings").doc("owner_alerts").set(
       { messages: ownerAlertsList, updatedAt: Date.now() },
       { merge: true }
     );
-  } catch (e) {}
+    saveAlertsCache();
+    return true;
+  } catch (e) {
+    console.error("Failed to save owner alert:", e);
+    return false;
+  }
 }
 
 async function reportBrokenBotLink() {
@@ -270,10 +281,18 @@ async function reportBrokenBotLink() {
     createdAt: Date.now()
   };
 
-  ownerAlertsList.unshift(newMsg);
-  await persistAlertsToCloud();
-  renderOwnerMessagesUI();
-  showToast("Link issue reported to Owner Studio");
+  try {
+    const snap = await db.collection("settings").doc("owner_alerts").get();
+    const existing = snap.exists && Array.isArray(snap.data()?.messages) ? snap.data().messages : [];
+    await db.collection("settings").doc("owner_alerts").set(
+      { messages: [newMsg, ...existing], updatedAt: Date.now() },
+      { merge: true }
+    );
+    showToast("Link issue reported to Owner Studio");
+  } catch (e) {
+    console.error("Report send failed:", e);
+    showToast("Failed to send report. Try again later.", true);
+  }
 }
 
 function openOwnerMessagesTab() {
