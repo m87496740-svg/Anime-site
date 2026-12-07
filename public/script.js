@@ -2341,23 +2341,65 @@ function renderManageList() {
   const hasNew = !isMovie && (item.episodes || []).some(ep => isEpisodeNew(ep));
   const clearNewBtnHtml = hasNew
     ? `<button type="button" onclick="clearNewBadgesForAnime('${escapeHtml(item.id)}')" style="background: #7e22ce; color: #fff; border: none; padding: 5px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">Clear NEW</button>`
-    : '';
-
   const header = document.createElement('div');
-  header.style.display = 'flex';
-  header.style.justifyContent = 'space-between';
-  header.style.alignItems = 'center';
-  header.style.flexWrap = 'wrap';
-  header.style.gap = '6px';
-  header.innerHTML = `
-    <strong style="color: #fff; font-size: 0.9rem;">${isMovie ? '[MOVIE] ' : ''}${escapeHtml(item.title)}</strong>
-    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-      ${clearNewBtnHtml}
-      <button type="button" onclick="startEditAnime('${escapeHtml(item.id)}')" style="background: #2563eb; color: #fff; border: none; padding: 5px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">✎ Edit Info / Tag</button>
-      <button type="button" class="btn-delete" onclick="removeAnime('${escapeHtml(item.id)}')">${isMovie ? 'Delete Movie' : 'Delete Series'}</button>
-    </div>
-  `;
-  card.appendChild(header);
+
+header.style.display = 'flex';
+header.style.justifyContent = 'space-between';
+header.style.alignItems = 'center';
+header.style.flexWrap = 'wrap';
+header.style.gap = '6px';
+
+const title = document.createElement('strong');
+title.style.color = '#fff';
+title.style.fontSize = '0.9rem';
+title.textContent = `${isMovie ? '[MOVIE] ' : ''}${item.title || ''}`;
+
+const actions = document.createElement('div');
+actions.style.display = 'flex';
+actions.style.gap = '6px';
+actions.style.flexWrap = 'wrap';
+
+function createActionButton(text, callback) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = text;
+  button.addEventListener('click', callback);
+  return button;
+}
+
+if (hasNew) {
+  const clearButton = createActionButton(
+    'Clear NEW',
+    () => clearNewBadgesForAnime(item.id)
+  );
+
+  clearButton.style.cssText =
+    'background:#7e22ce;color:#fff;border:none;padding:5px 8px;border-radius:6px;font-size:0.72rem;font-weight:600;cursor:pointer;';
+
+  actions.appendChild(clearButton);
+}
+
+const editButton = createActionButton(
+  '✎ Edit Info / Tag',
+  () => startEditAnime(item.id)
+);
+
+editButton.style.cssText =
+  'background:#2563eb;color:#fff;border:none;padding:5px 9px;border-radius:6px;font-size:0.72rem;font-weight:600;cursor:pointer;';
+
+const deleteButton = createActionButton(
+  isMovie ? 'Delete Movie' : 'Delete Series',
+  () => removeAnime(item.id)
+);
+
+deleteButton.className = 'btn-delete';
+
+actions.appendChild(editButton);
+actions.appendChild(deleteButton);
+
+header.appendChild(title);
+header.appendChild(actions);
+card.appendChild(header);
 
   const epWrap = document.createElement('div');
   epWrap.style.display = 'flex';
