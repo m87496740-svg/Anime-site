@@ -2427,4 +2427,3 @@ loadCachedKeywords();
 loadInstantCache();
 initRealtimeSync();
 initKeywordsRealtimeSync();
-initAlertsRealtimeSync();
