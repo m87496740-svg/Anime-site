@@ -1677,12 +1677,16 @@ async function verifyOwner() {
     }
 
     const tokenResult = await cred.user.getIdTokenResult();
-    if (tokenResult.claims && tokenResult.claims.owner === false) {
-      await auth.signOut();
-      authError.innerText = "Access Denied: Owner privilege required";
-      authError.style.display = 'block';
-      return;
-    }
+
+if (tokenResult.claims?.owner !== true) {
+    await auth.signOut();
+
+    authError.innerText =
+        "Access Denied: Owner privilege required";
+
+    authError.style.display = 'block';
+    return;
+}
 
     failedAttempts = 0;
     document.getElementById('authModal').style.display = 'none';
