@@ -1698,7 +1698,7 @@ async function verifyOwner() {
   const authError = document.getElementById('authError');
 
   const emailVal = emailInput ? emailInput.value.trim() : '';
-  const passVal = passInput ? passInput.value.trim() : '';
+  const passVal = passInput ? passInput.value : '';
 
   if (!emailVal || !passVal) {
     authError.innerText = "Please enter both email and password.";
