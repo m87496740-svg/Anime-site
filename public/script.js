@@ -225,29 +225,67 @@ function syncStaleLinkAlerts() {
   }
 }
 
-function initAlertsRealtimeSync() {
-  if (!auth.currentUser) {
-    ownerAlertsList = [];
-    renderOwnerMessagesUI();
-    return;
-  }
+let ownerAlertsUnsubscribe = null;
 
-  db.collection("settings").doc("owner_alerts").onSnapshot((doc) => {
-    if (!auth.currentUser) return;
-    if (doc.exists) {
-      const data = doc.data() || {};
-      const cloudList = Array.isArray(data.messages) ? data.messages : [];
-      const mergedMap = new Map();
-      cloudList.forEach(m => { if (m && m.id) mergedMap.set(m.id, m); });
-      ownerAlertsList.forEach(m => {
-        if (m && m.id && !mergedMap.has(m.id)) mergedMap.set(m.id, m);
-      });
-      ownerAlertsList = Array.from(mergedMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      saveAlertsCache();
-      renderOwnerMessagesUI();
-    }
-  }, (err) => console.error("Alerts sync error:", err));
+function initAlertsRealtimeSync(user) {
+   if (ownerAlertsUnsubscribe) {
+       ownerAlertsUnsubscribe();
+       ownerAlertsUnsubscribe = null;
+   }
+
+   if (!user) {
+       ownerAlertsList = [];
+       renderOwnerMessagesUI();
+       return;
+   }
+
+   ownerAlertsUnsubscribe = db
+       .collection("settings")
+       .doc("owner_alerts")
+       .onSnapshot((doc) => {
+           if (!auth.currentUser) return;
+
+           if (doc.exists) {
+               const data = doc.data() || {};
+
+               const cloudList =
+                   Array.isArray(data.messages)
+                       ? data.messages
+                       : [];
+
+               const mergedMap = new Map();
+
+               cloudList.forEach(m => {
+                   if (m && m.id) {
+                       mergedMap.set(m.id, m);
+                   }
+               });
+
+               ownerAlertsList.forEach(m => {
+                   if (m && m.id && !mergedMap.has(m.id)) {
+                       mergedMap.set(m.id, m);
+                   }
+               });
+
+               ownerAlertsList = Array.from(
+                   mergedMap.values()
+               ).sort(
+                   (a, b) =>
+                       (b.createdAt || 0) -
+                       (a.createdAt || 0)
+               );
+
+               saveAlertsCache();
+               renderOwnerMessagesUI();
+           }
+       }, (err) => {
+           console.error("Alerts sync error:", err);
+       });
 }
+
+auth.onAuthStateChanged((user) => {
+   initAlertsRealtimeSync(user);
+});
 
 async function persistAlertsToCloud() {
   try {
