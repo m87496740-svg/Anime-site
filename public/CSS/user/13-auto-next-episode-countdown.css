@@ -1,0 +1,52 @@
+/* Auto-Next Episode Countdown Overlay */
+.auto-next-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 9, 13, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  padding: 16px;
+}
+.auto-next-card {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 24px rgba(0, 242, 254, 0.25);
+  border-radius: 14px;
+  padding: 18px 22px;
+  text-align: center;
+  max-width: 300px;
+  width: 100%;
+}
+.auto-next-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: var(--accent);
+  background: rgba(0, 242, 254, 0.1);
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.auto-next-card h4 {
+  font-size: 1rem;
+  color: #fff;
+  margin: 10px 0 4px 0;
+}
+.auto-next-card p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+.auto-next-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.auto-next-actions button {
+  flex: 1;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+}
