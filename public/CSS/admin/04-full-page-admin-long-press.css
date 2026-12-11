@@ -1,0 +1,113 @@
+/* Full-Page Owner Studio + Long-Press / Copy Lock */
+.studio-full-page {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 24px;
+}
+.studio-no-copy,
+.studio-no-copy * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+.studio-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  background: linear-gradient(135deg, #12151e 0%, #0d131f 100%);
+  border: 1px solid rgba(0, 242, 254, 0.28);
+  padding: 10px 14px;
+  border-radius: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.studio-exit-mini {
+  margin-bottom: 0 !important;
+  padding: 5px 10px !important;
+  font-size: 0.72rem !important;
+  border-radius: 12px !important;
+  gap: 4px !important;
+}
+.studio-badge {
+  font-family: 'Chakra Petch', sans-serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 1.2px;
+  color: var(--accent);
+  background: rgba(0, 242, 254, 0.1);
+  border: 1px solid rgba(0, 242, 254, 0.45);
+  padding: 5px 14px;
+  border-radius: 999px;
+  box-shadow: 0 0 12px rgba(0, 242, 254, 0.18);
+}
+.studio-card {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 20px;
+  padding: 15px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+.studio-card-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+.studio-section-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--accent);
+  margin: 0;
+}
+.studio-hint {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.studio-search-pad {
+  padding-left: 14px !important;
+  margin-bottom: 6px;
+}
+.studio-search-helper {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  padding-left: 2px;
+}
+.studio-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.studio-action-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.btn-flex-2 {
+  flex: 2;
+}
+.btn-flex-1 {
+  flex: 1;
+}
+.bulk-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.inline-label {
+  margin: 0 !important;
+}
+.btn-clear-bulk {
+  background: none;
+  border: none;
+  color: #ff6b6b;
+  font-size: 0.72rem;
+  cursor: pointer;
+  font-weight: 600;
+}
