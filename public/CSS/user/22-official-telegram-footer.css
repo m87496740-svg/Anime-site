@@ -1,0 +1,38 @@
+/* Official Telegram Updates Footer */
+.portal-footer {
+  margin-top: 28px;
+  padding: 18px 12px 8px 12px;
+  border-top: 1px solid var(--surface-border);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.btn-telegram-footer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, rgba(0, 136, 204, 0.2) 0%, rgba(0, 242, 254, 0.1) 100%);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  padding: 11px 20px;
+  border-radius: 50px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 16px rgba(0, 136, 204, 0.18);
+  transition: all 0.2s ease;
+}
+.btn-telegram-footer:hover,
+.btn-telegram-footer:active {
+  background: #0088cc;
+  color: #fff;
+  border-color: #0088cc;
+  box-shadow: 0 0 18px rgba(0, 136, 204, 0.5);
+}
+.footer-subtext {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
