@@ -1,0 +1,39 @@
+/* Viewer Screen Lock Shield + Small Round Top-Left Unlock Button */
+.screen-lock-shield {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  display: none;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 12px;
+  z-index: 35;
+  touch-action: none;
+}
+.video-viewport:fullscreen .screen-lock-shield,
+.video-viewport:-webkit-full-screen .screen-lock-shield,
+.player-container.cinema-mode .screen-lock-shield {
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-left: max(28px, calc(env(safe-area-inset-left) + 20px));
+}
+.btn-unlock-round {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(10, 12, 18, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 12px rgba(0, 242, 254, 0.35);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.btn-unlock-round:active {
+  transform: scale(0.9);
+  background: var(--accent);
+  color: #000;
+}
