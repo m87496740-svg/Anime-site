@@ -1,0 +1,17 @@
+/* Laptop / Desktop Responsive & Overflow Lock */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+@media (min-width: 1024px) {
+  .container {
+    max-width: 1180px;
+    padding: 16px 20px 12px 20px;
+  }
+
+  .anime-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 18px;
+  }
+}
