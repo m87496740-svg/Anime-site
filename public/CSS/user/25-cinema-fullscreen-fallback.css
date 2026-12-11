@@ -1,0 +1,24 @@
+/* Cinema Fullscreen Fallback */
+.player-container.cinema-mode {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 2147483646 !important;
+  margin: 0 !important;
+  background: #000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.player-container.cinema-mode .btn-back-catalog,
+.player-container.cinema-mode .player-meta {
+  display: none !important;
+}
+.player-container.cinema-mode .video-viewport {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  border: none !important;
+  aspect-ratio: auto !important;
+}
