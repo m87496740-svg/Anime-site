@@ -1,0 +1,36 @@
+/* Movie Player Clean Card */
+.movie-player-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.12) 0%, rgba(18, 21, 30, 0.95) 100%);
+  border: 1px solid rgba(0, 242, 254, 0.45);
+  padding: 13px 15px;
+  border-radius: 12px;
+  box-shadow: 0 0 16px rgba(0, 242, 254, 0.16);
+}
+.movie-player-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.movie-pill-tag {
+  background: rgba(8, 10, 15, 0.9);
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
+  font-size: 0.68rem;
+  font-weight: 900;
+  padding: 4px 9px;
+  border-radius: 5px;
+  letter-spacing: 0.7px;
+  flex-shrink: 0;
+}
+.movie-banner-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
