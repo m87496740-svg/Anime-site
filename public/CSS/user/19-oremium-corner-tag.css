@@ -1,0 +1,36 @@
+/* Purple Premium NEW Corner Tag */
+.ep-new-corner-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: linear-gradient(135deg, #9333ea 0%, #6d28d9 100%);
+  color: #ffffff;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  padding: 2px 8px;
+  border-bottom-left-radius: 8px;
+  border-top-right-radius: 11px;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.65);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.ep-playing-tag {
+  font-size: 0.74rem;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+.ep-resume-tag {
+  font-size: 0.72rem;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
