@@ -1,0 +1,23 @@
+/* Pure Solid Black Buffering Spinner Overlay */
+.video-loader-overlay {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 18;
+  pointer-events: none;
+}
+.cyber-spinner {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid rgba(0, 242, 254, 0.16);
+  border-top-color: var(--accent);
+  box-shadow: 0 0 16px rgba(0, 242, 254, 0.45);
+  animation: cyberSpin 0.8s linear infinite;
+}
+@keyframes cyberSpin {
+  to { transform: rotate(360deg); }
+}
