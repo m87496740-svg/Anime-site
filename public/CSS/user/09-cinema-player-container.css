@@ -1,0 +1,16 @@
+/* Cinema Player Container */
+.player-container {
+  display: none;
+  background: transparent;
+  margin-bottom: 0;
+}
+.video-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 242, 254, 0.38);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.85);
+}
