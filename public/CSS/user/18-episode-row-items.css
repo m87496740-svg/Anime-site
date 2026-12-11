@@ -1,0 +1,60 @@
+/* Episode Row Items */
+.ep-row-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #090a0f;
+  border: 1px solid var(--surface-border);
+  min-height: 54px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.ep-row-item:hover {
+  background: #151924;
+  border-color: rgba(0, 242, 254, 0.4);
+}
+.ep-row-item:active {
+  transform: scale(0.985);
+}
+.ep-row-item.active {
+  background: rgba(0, 242, 254, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(0, 242, 254, 0.22);
+}
+.ep-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.ep-badge-num {
+  background: #171b26;
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 800;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--surface-border);
+  flex-shrink: 0;
+}
+.ep-row-item.active .ep-badge-num {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+}
+.ep-row-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ep-row-item.active .ep-row-title {
+  color: var(--accent);
+}
