@@ -1,0 +1,49 @@
+/* Compact Small 4 Controls — Safe Inward Padding for Fullscreen & Notch */
+.video-overlay-bar {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 25;
+  pointer-events: auto;
+}
+.video-viewport:fullscreen .video-overlay-bar,
+.video-viewport:-webkit-full-screen .video-overlay-bar,
+.player-container.cinema-mode .video-overlay-bar {
+  top: max(16px, env(safe-area-inset-top));
+  right: max(30px, calc(env(safe-area-inset-right) + 22px));
+  gap: 8px;
+}
+.v-btn {
+  background: rgba(10, 12, 18, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--accent);
+  border: 1px solid rgba(0, 242, 254, 0.45);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.75);
+  touch-action: manipulation;
+  user-select: none;
+}
+.v-btn:active {
+  transform: scale(0.88);
+  background: var(--accent);
+  color: #000;
+}
+.v-btn:disabled {
+  opacity: 0.22;
+  cursor: not-allowed;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  pointer-events: none;
+}
