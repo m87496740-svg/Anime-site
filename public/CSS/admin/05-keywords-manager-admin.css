@@ -1,0 +1,57 @@
+/* Keywords Manager inside Owner Studio */
+.keyword-editor-box {
+  background: #090a0f;
+  border: 1px solid var(--surface-border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.keywords-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.keyword-row-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #090a0f;
+  border: 1px solid var(--surface-border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.keyword-row-meta {
+  min-width: 0;
+  flex: 1;
+}
+.keyword-row-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 3px;
+}
+.keyword-row-keys {
+  font-size: 0.72rem;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.keyword-row-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.btn-kw-edit {
+  background: rgba(0, 242, 254, 0.12);
+  color: var(--accent);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
