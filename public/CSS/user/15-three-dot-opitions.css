@@ -1,0 +1,124 @@
+/* Three-Dot Options Dropdown inside Player — Never Clipped in Portrait or Fullscreen */
+.player-more-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.player-options-menu {
+  position: absolute;
+  top: 32px;
+  right: 0;
+  min-width: 196px;
+  max-height: 152px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(10, 14, 22, 0.97);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 242, 254, 0.5);
+  border-radius: 11px;
+  padding: 5px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.92), 0 0 16px rgba(0, 242, 254, 0.18);
+  z-index: 40;
+}
+.video-viewport:fullscreen .player-options-menu,
+.video-viewport:-webkit-full-screen .player-options-menu,
+.player-container.cinema-mode .player-options-menu {
+  top: 36px;
+  min-width: 215px;
+  max-height: 75vh;
+  padding: 7px;
+  gap: 6px;
+}
+.player-options-menu.open {
+  display: flex;
+}
+.p-menu-item {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 7px;
+  padding: 6px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: left;
+  flex-shrink: 0;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.video-viewport:fullscreen .p-menu-item,
+.video-viewport:-webkit-full-screen .p-menu-item,
+.player-container.cinema-mode .p-menu-item {
+  padding: 9px 11px;
+  font-size: 0.78rem;
+}
+.p-menu-item:hover,
+.p-menu-item:active {
+  background: rgba(0, 242, 254, 0.15);
+  border-color: rgba(0, 242, 254, 0.4);
+}
+.p-menu-label {
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+.p-menu-val {
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.66rem;
+  background: rgba(0, 242, 254, 0.1);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  padding: 1px 7px;
+  border-radius: 20px;
+  flex-shrink: 0;
+}
+.player-meta {
+  background: var(--surface);
+  padding: 14px;
+  border-radius: 12px;
+  margin-top: 10px;
+  border: 1px solid var(--surface-border);
+}
+.current-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.25;
+}
+.current-episode {
+  font-size: 0.84rem;
+  color: var(--accent);
+  margin: 4px 0 8px 0;
+}
+.episodes-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--surface-border);
+  padding-top: 12px;
+  margin-bottom: 12px;
+}
+.ep-vertical-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 340px);
+  min-height: 90px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.ep-vertical-list.is-movie-mode {
+  min-height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
