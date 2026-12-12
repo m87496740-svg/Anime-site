@@ -12,14 +12,16 @@ import { populateAnimeTitleDatalist, renderKeywordsList } from './keyword-manage
 export function handleSecretLogoTap() {
     state.logoTapCount++;
     clearTimeout(state.logoTapTimer);
+
     if (state.logoTapCount >= 5) {
         state.logoTapCount = 0;
         openAuthModal();
         return;
     }
+
     state.logoTapTimer = setTimeout(() => {
         state.logoTapCount = 0;
-    }, 1500);
+    }, 3000);
 }
 
 
