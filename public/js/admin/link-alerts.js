@@ -28,7 +28,7 @@ export function syncStaleLinkAlerts() {
                 state.ownerAlertsList.unshift({
                     id: alertId,
                     type: 'EXPIRY_WARNING',
-                    title: `${entry.animeTitle || key} • S${entry.season || 1}`,
+                    title: `${entry.animeTitle || key} • S${entry.season || 1}`, 
                     detail: `Link saved over ${state.LINK_EXPIRY_WARN_DAYS} days ago — check if link is still active.`,
                     keywordKey: key,
                     read: false,
