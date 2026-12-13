@@ -446,6 +446,56 @@
 
   <!-- Toast Notification -->
   <div id="toastNotification" class="toast-box"></div>
+  
+<!-- TEMPORARY DIAGNOSTIC PANEL -->
+<script>
+(function () {
+  function showDiagnostic(message) {
+    let panel = document.getElementById("diagnosticPanel");
+
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "diagnosticPanel";
+      panel.style.cssText =
+        "position:fixed;bottom:10px;left:10px;right:10px;" +
+        "z-index:999999;background:#171717;color:#fff;" +
+        "padding:12px;border:2px solid #00d9ff;border-radius:10px;" +
+        "font:13px monospace;max-height:35vh;overflow:auto;" +
+        "white-space:pre-wrap;word-break:break-word;";
+      document.body.appendChild(panel);
+    }
+
+    panel.textContent += "\n" + message;
+  }
+
+  window.addEventListener("error", function (e) {
+    showDiagnostic("ERROR: " + (e.message || e.target?.src || "Unknown error"));
+  }, true);
+
+  window.addEventListener("unhandledrejection", function (e) {
+    showDiagnostic("PROMISE ERROR: " + String(e.reason));
+  });
+
+  const originalError = console.error;
+  console.error = function (...args) {
+    showDiagnostic("CONSOLE ERROR: " + args.map(String).join(" "));
+    originalError.apply(console, args);
+  };
+
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      showDiagnostic(
+        "Firebase App: " + !!window.firebase +
+        "\nOwner Function: " + typeof window.handleSecretLogoTap +
+        "\nVerify Function: " + typeof window.verifyOwner +
+        "\nAnime Grid: " + !!document.getElementById("animeGrid")
+      );
+    }, 5000);
+  });
+})();
+</script>
+<!-- END TEMPORARY DIAGNOSTIC PANEL -->
+
 <!-- Firebase SDKs -->
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
