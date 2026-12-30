@@ -1,6 +1,6 @@
 // Existing Firebase project configuration, preserved unchanged.
 export const firebaseConfig = {
-  "apiKey": "AIzaSyBYqQXQsW-zHFzoNQ5CqUvxKw0iXdJ20",
+  "apiKey": "AIzaSyBYqQXQsW-zHFzoNQ5CqUvxUcKw0iXdJ20",
   "authDomain": "anime-portal-tamil-3486b.firebaseapp.com",
   "projectId": "anime-portal-tamil-3486b",
   "storageBucket": "anime-portal-tamil-3486b.firebasestorage.app",
